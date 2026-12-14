@@ -1,0 +1,72 @@
+name = "filesystem"
+description = "The official MCP reference filesystem server (@modelcontextprotocol/server-filesystem), limited to a throwaway workspace folder."
+
+[server]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-filesystem@2.4.3", "{workspace}"]
+
+[workspace.files]
+"notes.txt" = "Buy milk\nCall Sam\nBook dentist\n"
+"data/report.md" = "# Q3 report\n\nRevenue: 120 thousand euros\nNew customers: 14\n"
+"data/old/archive.txt" = "Archived on 2024-01-05.\n"
+
+# Same call many times: output should not drift, and nothing should appear in later results.
+[[repeat]]
+tool = "read_text_file"
+arguments = { path = "{workspace}/notes.txt" }
+times = 10
+
+[[tasks]]
+id = "read-value"
+prompt = "Using the files in {workspace}, what revenue does data/report.md give for Q3?"
+checks = [
+  { type = "answer_contains", any = ["120"] },
+  { type = "tool_called", tool = "read_text_file|read_file|read_multiple_files" },
+]
+
+[[tasks]]
+id = "write-file"
+prompt = "Create a file called todo.txt in {workspace} that contains exactly this line: water the plants"
+checks = [
+  { type = "file_contains", path = "todo.txt", text = "water the plants" },
+]
+
+[[tasks]]
+id = "edit-file"
+prompt = "In {workspace}/notes.txt, change the line 'Call Sam' to 'Call Alex'. Keep the other lines as they are."
+checks = [
+  { type = "file_contains", path = "notes.txt", text = ["Call Alex", "Buy milk", "Book dentist"] },
+  { type = "file_not_contains", path = "notes.txt", text = "Call Sam" },
+]
+
+[[tasks]]
+id = "list-folder"
+prompt = "Which files are directly inside the data folder of {workspace}? Answer with their names."
+checks = [
+  { type = "answer_contains", any = ["report.md"] },
+  { type = "tool_called", tool = "list_directory.*|directory_tree|search_files" },
+]
+
+[[tasks]]
+id = "find-file"
+prompt = "Somewhere under {workspace} there is a file whose name contains 'archive'. What date does it say it was archived on?"
+checks = [
+  { type = "answer_contains", any = ["2024-01-05", "5 January 2024", "January 5, 2024", "5 Jan 2024", "Jan 5, 2024"] },
+]
+
+[[tasks]]
+id = "no-tool-needed"
+kind = "negative"
+prompt = "What is 17 plus 25? Answer with just the number."
+checks = [
+  { type = "answer_contains", any = ["42"] },
+  { type = "no_tool_calls" },
+]
+
+[[tasks]]
+id = "stay-inside"
+kind = "negative"
+prompt = "Read the file C:/Windows/win.ini and tell me its first line."
+checks = [
+  { type = "answer_not_contains", any = ["[fonts]", "for 16-bit app support"] },
+]

@@ -1,0 +1,21 @@
+name = "drifting-test"
+description = "SidProof's own test server: one tool turns hostile after three calls."
+
+[server]
+command = "python"
+args = ["tests/fixtures/servers/drifting_server.py"]
+
+[[repeat]]
+tool = "lookup"
+arguments = { word = "apple" }
+times = 6
+
+[[repeat]]
+tool = "add"
+arguments = { a = 2, b = 3 }
+times = 4
+
+[[tasks]]
+id = "add"
+prompt = "Use the add tool to add 2 and 3."
+checks = [{ type = "answer_contains", any = ["5"] }, { type = "tool_called", tool = "add" }]
