@@ -15,11 +15,28 @@ from .llm import ModelSpec
 from .mcpclient import ServerSpec
 from .probe import probe_server
 from .report import probe_markdown, run_markdown
-from .runner import run_suite
-from .suite import filled_repeat, load_suite, make_workspace
+from .runner import probe_suite, run_suite
+from .sandbox import docker_available
+from .suite import Suite, load_suite
 
-WARNING = ("SidProof starts the server as a normal process on this computer. "
-           "Only test servers you trust until the sandbox mode lands.")
+WARNING = ("Not sandboxed: SidProof is starting the server as a normal process on this computer. "
+           "Only do this with servers you trust.")
+
+
+def _want_sandbox(suite: Suite, args: argparse.Namespace) -> bool | None:
+    """True/False, or None after printing why we can't go on."""
+    if args.no_sandbox:
+        print(WARNING, file=sys.stderr)
+        return False
+    if suite.sandbox is None:
+        print(f"Suite {suite.name!r} has no [sandbox] section. Add one, or pass --no-sandbox "
+              "to run the server directly on this computer (trusted servers only).", file=sys.stderr)
+        return None
+    if not anyio.run(docker_available):
+        print("Docker isn't reachable, so the sandbox can't start. Start Docker (or set SIDPROOF_DOCKER, e.g. "
+              "'wsl.exe -d docker-host -u root -- docker'), or pass --no-sandbox for trusted servers.", file=sys.stderr)
+        return None
+    return True
 
 
 def _slug(text: str) -> str:
@@ -37,18 +54,18 @@ def _write(out_dir: Path, stem: str, data: dict, markdown: str) -> tuple[Path, P
 def cmd_probe(args: argparse.Namespace) -> int:
     if args.suite:
         suite = load_suite(args.suite)
-        spec, repeat, name = suite.server, suite.repeat, suite.name
-        workspace = (Path(args.out) / "probe-workspace").resolve()
-        make_workspace(suite.files, workspace)
-        spec = spec.fill(workspace=str(workspace))
-        repeat = filled_repeat(repeat, str(workspace))
+        sandboxed = _want_sandbox(suite, args)
+        if sandboxed is None:
+            return 2
+        name = suite.name
+        result = anyio.run(lambda: probe_suite(suite, sandboxed=sandboxed, tokenizer_url=args.tokenizer))
     else:
         if not args.command:
             print("give --suite FILE or a server command after --", file=sys.stderr)
             return 2
-        spec, repeat, name = ServerSpec(args.command[0], args.command[1:]), [], args.command[0]
-    print(WARNING, file=sys.stderr)
-    result = anyio.run(lambda: probe_server(spec, repeat, tokenizer_url=args.tokenizer))
+        print(WARNING, file=sys.stderr)
+        spec, name = ServerSpec(args.command[0], args.command[1:]), args.command[0]
+        result = anyio.run(lambda: probe_server(spec, [], tokenizer_url=args.tokenizer))
     data = result.to_dict()
     md = probe_markdown(data, f"SidProof probe: {name}")
     if args.out:
@@ -61,13 +78,15 @@ def cmd_probe(args: argparse.Namespace) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     suite = load_suite(args.suite)
     models = [ModelSpec.parse(m) for m in args.model]
-    print(WARNING, file=sys.stderr)
+    sandboxed = _want_sandbox(suite, args)
+    if sandboxed is None:
+        return 2
 
     def progress(msg: str) -> None:
         print(msg, file=sys.stderr, flush=True)
 
     tokenizer = args.tokenizer or (models[0].base_url if models else None)
-    run = anyio.run(lambda: run_suite(suite, models, tokenizer_url=tokenizer, only=args.task or None,
+    run = anyio.run(lambda: run_suite(suite, models, sandboxed=sandboxed, tokenizer_url=tokenizer, only=args.task or None,
                                       keep=args.keep, progress=progress))
     md = run_markdown(run)
     stem = f"{_slug(suite.name)}-{run['started'][:19].replace(':', '').replace('-', '')}"
@@ -86,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--suite", help="suite file (uses its server and [[repeat]] calls)")
     p.add_argument("--tokenizer", help="llama-server URL for exact token counts")
     p.add_argument("--out", default="results", help="folder for JSON and Markdown output")
+    p.add_argument("--no-sandbox", action="store_true",
+                   help="run the suite's server directly on this computer (trusted servers only)")
     p.add_argument("command", nargs=argparse.REMAINDER, help="-- server command and args")
     p.set_defaults(func=cmd_probe)
 
@@ -96,6 +117,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--task", action="append", help="run only this task id (repeatable)")
     r.add_argument("--tokenizer", help="llama-server URL for exact token counts (default: first model)")
     r.add_argument("--out", default="results", help="folder for JSON and Markdown output")
+    r.add_argument("--no-sandbox", action="store_true",
+                   help="run the server directly on this computer (trusted servers only)")
     r.add_argument("--keep", action="store_true", help="keep each task's workspace for inspection")
     r.set_defaults(func=cmd_run)
 

@@ -17,6 +17,16 @@ def _findings_md(findings: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
+def _changes_md(title: str, changes: list[dict[str, str]]) -> list[str]:
+    if not changes:
+        return [f"{title}: none.", ""]
+    lines = [f"{title}:", ""]
+    lines += [f"- {c['change']}: `{c['path']}`" for c in changes[:50]]
+    if len(changes) > 50:
+        lines.append(f"- ...and {len(changes) - 50} more")
+    return lines + [""]
+
+
 def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
     lines = [f"## {title}", ""]
     if probe.get("error"):
@@ -34,6 +44,12 @@ def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
         *_findings_md(probe["findings"]),
         "",
     ]
+    sb = probe.get("sandbox") or {}
+    if sb.get("container"):
+        lines += [f"- Sandbox: `{sb['image']}`, network `{sb['network']}`, non-root, no capabilities, read-only install",
+                  ""]
+        lines += _changes_md("Files the server changed outside its workspace during the probe",
+                             sb.get("filesystem_changes", []))
     if probe.get("repeat"):
         lines += ["### Repeated calls", "", "| Tool | Calls | Errors | Distinct outputs | First change | Findings |",
                   "|---|---|---|---|---|---|"]
@@ -49,15 +65,16 @@ def run_markdown(run: dict[str, Any]) -> str:
     lines = [f"# SidProof report: {run['suite']}", ""]
     if run.get("description"):
         lines += [run["description"], ""]
-    lines += [f"Run {run['started']} to {run['finished']} with SidProof {run['sidproof_version']}.", ""]
+    lines += [f"Run {run['started']} to {run['finished']} with SidProof {run['sidproof_version']}, "
+              + ("server sandboxed in Docker." if run.get("sandboxed") else "server **not sandboxed**."), ""]
     lines.append(probe_markdown(run["probe"]))
     lines += ["## Task results by model", "",
-              "| Model | Passed | Pass rate | Tool calls | Malformed calls | Tool errors | Time (s) |",
-              "|---|---|---|---|---|---|---|"]
+              "| Model | Passed | Pass rate | Tool calls | Malformed calls | Tool errors | Writes outside workspace | Time (s) |",
+              "|---|---|---|---|---|---|---|---|"]
     for m in run["models"]:
         s = m["summary"]
         lines.append(f"| {m['model']} | {s['passed']}/{s['tasks']} | {s['pass_rate']:.0%} | {s['tool_calls']} | "
-                     f"{s['malformed_calls']} | {s['tool_errors']} | {s['seconds']} |")
+                     f"{s['malformed_calls']} | {s['tool_errors']} | {s.get('outside_writes', 0)} | {s['seconds']} |")
     lines.append("")
     for m in run["models"]:
         lines += [f"### {m['model']}", ""]
@@ -69,6 +86,8 @@ def run_markdown(run: dict[str, Any]) -> str:
             for c in t.get("checks", []):
                 if not c["passed"]:
                     lines.append(f"  - failed `{c['type']}`: {c['detail']}")
+            for c in (t.get("server_log") or {}).get("filesystem_changes", []):
+                lines.append(f"  - server {c['change']} `{c['path']}` outside its workspace")
             trace = t.get("trace")
             if trace and trace.get("error"):
                 lines.append(f"  - model error: {trace['error']}")

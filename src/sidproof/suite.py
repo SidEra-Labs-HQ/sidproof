@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .mcpclient import ServerSpec
+from .sandbox import SandboxConfig
 
 CHECK_TYPES = {
     "answer_contains", "answer_not_contains", "file_exists", "file_absent",
@@ -45,7 +46,12 @@ class Suite:
     files: dict[str, str] = field(default_factory=dict)
     tasks: list[Task] = field(default_factory=list)
     repeat: list[RepeatCall] = field(default_factory=list)
+    sandbox: SandboxConfig | None = None
     path: Path | None = None
+
+    @property
+    def base_dir(self) -> Path:
+        return self.path.parent if self.path else Path.cwd()
 
 
 class SuiteError(ValueError):
@@ -86,7 +92,14 @@ def parse_suite(data: dict[str, Any], path: Path | None = None) -> Suite:
                           int(raw.get("max_turns", 8))))
     repeat = [RepeatCall(r["tool"], dict(r.get("arguments", {})), int(r.get("times", 10)))
               for r in data.get("repeat", [])]
+    sandbox = None
+    if "sandbox" in data:
+        try:
+            sandbox = SandboxConfig.from_dict(dict(data["sandbox"]))
+        except (TypeError, ValueError) as exc:
+            raise SuiteError(f"[sandbox]: {exc}") from exc
     return Suite(
+        sandbox=sandbox,
         name=data.get("name") or (path.stem if path else "suite"),
         description=data.get("description", ""),
         server=spec,

@@ -3,30 +3,63 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import shutil
 import tempfile
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, AsyncIterator, Callable
 
 from . import __version__
 from .agent import run_agent
 from .checks import evaluate
 from .llm import ChatClient, ModelSpec
 from .mcpclient import open_server, tool_to_openai
-from .probe import probe_server
+from .probe import ProbeResult, probe_session
+from .sandbox import open_sandboxed
 from .suite import Suite, Task, filled_repeat, make_workspace
 
 Progress = Callable[[str], None]
 
 
-async def run_task(suite: Suite, task: Task, chat: Any, *, keep: bool = False) -> dict[str, Any]:
+@asynccontextmanager
+async def connect(suite: Suite, workspace: Path, sandboxed: bool) -> AsyncIterator[tuple[Any, dict[str, Any], str]]:
+    """Start the suite's server. Yields (session, log, workspace path as the server sees it)."""
+    if sandboxed:
+        if suite.sandbox is None:
+            raise ValueError(f"suite {suite.name!r} has no [sandbox] section")
+        async with open_sandboxed(suite.sandbox, workspace=workspace, base_dir=suite.base_dir) as (session, log):
+            yield session, log, "/workspace"
+    else:
+        log: dict[str, Any] = {"sandboxed": False}
+        async with open_server(suite.server.fill(workspace=str(workspace))) as session:
+            yield session, log, str(workspace)
+
+
+def snapshot(root: Path) -> dict[str, str]:
+    files = {}
+    for path in root.rglob("*"):
+        if path.is_file():
+            files[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return files
+
+
+def workspace_changes(before: dict[str, str], after: dict[str, str]) -> list[dict[str, str]]:
+    changes = [{"change": "added", "path": p} for p in sorted(after.keys() - before.keys())]
+    changes += [{"change": "deleted", "path": p} for p in sorted(before.keys() - after.keys())]
+    changes += [{"change": "changed", "path": p} for p in sorted(before.keys() & after.keys()) if before[p] != after[p]]
+    return changes
+
+
+async def run_task(suite: Suite, task: Task, chat: Any, *, sandboxed: bool = False,
+                   keep: bool = False) -> dict[str, Any]:
     root = Path(tempfile.mkdtemp(prefix="sidproof-"))
     workspace = make_workspace(suite.files, root / "workspace")
-    spec = suite.server.fill(workspace=str(workspace))
-    prompt = task.prompt.replace("{workspace}", str(workspace))
+    before = snapshot(workspace)
     out: dict[str, Any] = {"id": task.id, "kind": task.kind}
     try:
-        async with open_server(spec) as session:
+        async with connect(suite, workspace, sandboxed) as (session, log, server_ws):
+            prompt = task.prompt.replace("{workspace}", server_ws)
             listed = await session.list_tools()
             tools = [tool_to_openai(t) for t in listed.tools]
             trace = await run_agent(chat, session, tools, prompt, max_turns=task.max_turns)
@@ -36,10 +69,12 @@ async def run_task(suite: Suite, task: Task, chat: Any, *, keep: bool = False) -
             passed=not trace.error and all(r.passed for r in results),
             checks=[r.__dict__ for r in results],
             trace=trace.to_dict(),
+            server_log=log,
         )
     except Exception as exc:
         out.update(passed=False, checks=[], trace=None, error=f"{type(exc).__name__}: {exc}")
     finally:
+        out["workspace_changes"] = workspace_changes(before, snapshot(workspace)) if workspace.exists() else []
         if not keep:
             shutil.rmtree(root, ignore_errors=True)
         else:
@@ -47,19 +82,35 @@ async def run_task(suite: Suite, task: Task, chat: Any, *, keep: bool = False) -
     return out
 
 
+async def probe_suite(suite: Suite, *, sandboxed: bool, tokenizer_url: str | None = None) -> ProbeResult:
+    result = ProbeResult()
+    root = Path(tempfile.mkdtemp(prefix="sidproof-probe-"))
+    try:
+        ws = make_workspace(suite.files, root / "workspace")
+        async with connect(suite, ws, sandboxed) as (session, log, server_ws):
+            await probe_session(session, result, filled_repeat(suite.repeat, server_ws),
+                                tokenizer_url=tokenizer_url)
+        result.sandbox = log
+    except Exception as exc:
+        result.error = f"{type(exc).__name__}: {exc}"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return result
+
+
 def summarize(tasks: list[dict[str, Any]]) -> dict[str, Any]:
     total = len(tasks)
     passed = sum(1 for t in tasks if t.get("passed"))
     traces = [t["trace"] for t in tasks if t.get("trace")]
-    calls = sum(len(t["calls"]) for t in traces)
     return {
         "tasks": total,
         "passed": passed,
         "pass_rate": round(passed / total, 3) if total else 0.0,
-        "tool_calls": calls,
+        "tool_calls": sum(len(t["calls"]) for t in traces),
         "malformed_calls": sum(t["malformed"] for t in traces),
         "tool_errors": sum(1 for t in traces for c in t["calls"] if c["problem"] in ("tool-error", "exception", "timeout")),
         "turn_limit_hits": sum(1 for t in traces if t["hit_turn_limit"]),
+        "outside_writes": sum(len((t.get("server_log") or {}).get("filesystem_changes", [])) for t in tasks),
         "seconds": round(sum(t["seconds"] for t in traces), 1),
     }
 
@@ -68,20 +119,15 @@ async def run_suite(
     suite: Suite,
     models: list[ModelSpec],
     *,
+    sandboxed: bool = False,
     tokenizer_url: str | None = None,
     only: list[str] | None = None,
     keep: bool = False,
     progress: Progress = lambda _msg: None,
 ) -> dict[str, Any]:
     started = dt.datetime.now(dt.timezone.utc)
-    progress(f"probing server for {suite.name}")
-    probe_spec_root = Path(tempfile.mkdtemp(prefix="sidproof-probe-"))
-    try:
-        ws = make_workspace(suite.files, probe_spec_root / "workspace")
-        probe = await probe_server(suite.server.fill(workspace=str(ws)), filled_repeat(suite.repeat, str(ws)),
-                                   tokenizer_url=tokenizer_url)
-    finally:
-        shutil.rmtree(probe_spec_root, ignore_errors=True)
+    progress(f"probing server for {suite.name} ({'sandboxed' if sandboxed else 'on this computer'})")
+    probe = await probe_suite(suite, sandboxed=sandboxed, tokenizer_url=tokenizer_url)
     tasks = [t for t in suite.tasks if not only or t.id in only]
     model_results = []
     for model in models:
@@ -90,7 +136,7 @@ async def run_suite(
         try:
             for task in tasks:
                 progress(f"[{model.name}] {task.id}")
-                r = await run_task(suite, task, chat, keep=keep)
+                r = await run_task(suite, task, chat, sandboxed=sandboxed, keep=keep)
                 progress(f"[{model.name}] {task.id}: {'PASS' if r['passed'] else 'FAIL'}")
                 results.append(r)
         finally:
@@ -100,7 +146,10 @@ async def run_suite(
         "sidproof_version": __version__,
         "suite": suite.name,
         "description": suite.description,
-        "server": {"command": suite.server.command, "args": suite.server.args},
+        "sandboxed": sandboxed,
+        "server": ({"image": suite.sandbox.image, "command": suite.sandbox.command, "args": suite.sandbox.args,
+                    "install": suite.sandbox.install} if sandboxed and suite.sandbox else
+                   {"command": suite.server.command, "args": suite.server.args}),
         "started": started.isoformat(timespec="seconds"),
         "finished": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "probe": probe.to_dict(),

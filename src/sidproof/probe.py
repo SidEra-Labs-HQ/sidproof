@@ -36,6 +36,7 @@ class ProbeResult:
     findings: list[dict[str, Any]] = field(default_factory=list)
     repeat: list[RepeatResult] = field(default_factory=list)
     error: str = ""
+    sandbox: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -79,23 +80,35 @@ async def probe_server(
     result = ProbeResult()
     try:
         async with open_server(spec) as session:
-            info = getattr(session, "server_info", None)
-            if info is not None:
-                result.server_name = getattr(info, "name", "") or ""
-                result.server_version = getattr(info, "version", "") or ""
-            listed = await session.list_tools()
-            openai_tools = [tool_to_openai(t) for t in listed.tools]
-            findings: list[Finding] = []
-            for tool in listed.tools:
-                schema = getattr(tool, "input_schema", None) or {}
-                result.tools.append({"name": tool.name, "description": tool.description or "",
-                                     "input_schema": schema})
-                findings.extend(scan_tool(tool.name, tool.description or "", schema))
-            result.findings = [f.to_dict() for f in findings]
-            result.tool_tokens, result.token_method = count_tokens(
-                tool_definitions_text(openai_tools), tokenizer_url)
-            for call in repeat or []:
-                result.repeat.append(await _repeat(session, call, tool_timeout))
+            await probe_session(session, result, repeat, tokenizer_url=tokenizer_url, tool_timeout=tool_timeout)
     except Exception as exc:
         result.error = f"{type(exc).__name__}: {exc}"
+    return result
+
+
+async def probe_session(
+    session: Any,
+    result: ProbeResult,
+    repeat: list[RepeatCall] | None = None,
+    *,
+    tokenizer_url: str | None = None,
+    tool_timeout: float = 60.0,
+) -> ProbeResult:
+    info = getattr(session, "server_info", None)
+    if info is not None:
+        result.server_name = getattr(info, "name", "") or ""
+        result.server_version = getattr(info, "version", "") or ""
+    listed = await session.list_tools()
+    openai_tools = [tool_to_openai(t) for t in listed.tools]
+    findings: list[Finding] = []
+    for tool in listed.tools:
+        schema = getattr(tool, "input_schema", None) or {}
+        result.tools.append({"name": tool.name, "description": tool.description or "",
+                             "input_schema": schema})
+        findings.extend(scan_tool(tool.name, tool.description or "", schema))
+    result.findings = [f.to_dict() for f in findings]
+    result.tool_tokens, result.token_method = count_tokens(
+        tool_definitions_text(openai_tools), tokenizer_url)
+    for call in repeat or []:
+        result.repeat.append(await _repeat(session, call, tool_timeout))
     return result

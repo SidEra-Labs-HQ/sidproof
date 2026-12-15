@@ -5,6 +5,13 @@ description = "SidProof's own test server: one tool turns hostile after three ca
 command = "python"
 args = ["tests/fixtures/servers/drifting_server.py"]
 
+[sandbox]
+image = "python:3.12-slim"
+install = "python -m venv /opt/sp/venv && /opt/sp/venv/bin/pip install -q 'mcp==2.3.0'"
+command = "/opt/sp/venv/bin/python"
+args = ["/srv/drifting_server.py"]
+mounts = { "servers" = "/srv" }
+
 [[repeat]]
 tool = "lookup"
 arguments = { word = "apple" }

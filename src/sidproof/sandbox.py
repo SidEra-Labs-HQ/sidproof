@@ -1,0 +1,242 @@
+"""Run an MCP server inside a locked-down Docker container.
+
+Two phases:
+
+1. Install (once per image + install command): runs the suite's install
+   command with network access and saves the result in a named Docker volume.
+2. Run (every task): starts the server from that volume, read-only, with
+   no network, no Linux capabilities, a non-root user and memory, CPU and
+   process limits. Only the task's workspace is writable from the host side.
+
+After each run SidProof records every file the server created, changed or
+deleted inside the container (`docker diff`), then removes the container.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import shlex
+import shutil
+import uuid
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, AsyncIterator
+
+import anyio
+
+from .mcpclient import ServerSpec, open_server
+
+CONTAINER_WORKSPACE = "/workspace"
+ENV_MOUNT = "/opt/sp"
+MARKER = ".sidproof-installed"
+# Paths that change in every container and say nothing about the server.
+DIFF_NOISE = re.compile(r"^/(tmp|proc|sys|dev)(/|$)|^/root(/|$)")
+
+
+class SandboxError(RuntimeError):
+    pass
+
+
+@dataclass
+class SandboxConfig:
+    image: str
+    command: str
+    args: list[str] = field(default_factory=list)
+    install: str = ""
+    env: dict[str, str] = field(default_factory=dict)
+    mounts: dict[str, str] = field(default_factory=dict)  # host path (relative to suite) -> container path
+    network: str = "none"
+    memory: str = "1g"
+    cpus: str = "2"
+    pids: int = 256
+    user: str = "1000:1000"
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "SandboxConfig":
+        known = set(cls.__dataclass_fields__)
+        unknown = set(data) - known
+        if unknown:
+            raise ValueError(f"unknown [sandbox] keys: {sorted(unknown)}")
+        if "image" not in data or "command" not in data:
+            raise ValueError("[sandbox] needs image and command")
+        return cls(**data)
+
+
+def docker_command() -> list[str]:
+    """Docker CLI to use.
+
+    SIDPROOF_DOCKER overrides it, e.g. `wsl.exe -d docker-host -u root --exec docker`. Without it, a
+    Windows `docker.cmd` wrapper that forwards to WSL is replaced by a direct `wsl.exe --exec docker`
+    call, because cmd.exe mangles arguments (it cuts them at line breaks).
+    """
+    raw = os.environ.get("SIDPROOF_DOCKER")
+    if raw:
+        return shlex.split(raw, posix=True)
+    wrapped = _wsl_wrapper("docker")
+    return wrapped or ["docker"]
+
+
+def _wsl_wrapper(command: str) -> list[str] | None:
+    if os.name != "nt":
+        return None
+    found = shutil.which(command)
+    if not found or not found.lower().endswith((".cmd", ".bat")):
+        return None
+    try:
+        text = Path(found).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    line = next((l for l in text.splitlines() if "wsl" in l.lower() and not l.strip().lower().startswith("rem")), "")
+    if not line:
+        return None
+    distro = re.search(r"(?:-d|--distribution)\s+(\S+)", line)
+    user = re.search(r"(?:-u|--user)\s+(\S+)", line)
+    cmd = ["wsl.exe"]
+    if distro:
+        cmd += ["-d", distro.group(1)]
+    if user:
+        cmd += ["-u", user.group(1)]
+    return cmd + ["--exec", "docker"]
+
+
+def _uses_wsl(cmd: list[str]) -> bool:
+    """True when Docker runs inside WSL, so Windows paths must become /mnt/<drive>/... paths."""
+    return Path(cmd[0]).name.lower() in ("wsl", "wsl.exe") or _wsl_wrapper(cmd[0]) is not None
+
+
+def host_path(path: str | Path, cmd: list[str]) -> str:
+    """Translate a host path into the form the Docker engine needs."""
+    p = str(Path(path).resolve())
+    if _uses_wsl(cmd):
+        m = re.match(r"^([A-Za-z]):[\\/](.*)$", p)
+        if m:
+            return f"/mnt/{m.group(1).lower()}/" + m.group(2).replace("\\", "/")
+    return p
+
+
+async def _docker(*args: str, check: bool = True, timeout: float = 900) -> tuple[int, str]:
+    cmd = docker_command() + list(args)
+    cmd[0] = shutil.which(cmd[0]) or cmd[0]  # Windows needs the full path for .cmd wrappers
+    with anyio.fail_after(timeout):
+        result = await anyio.run_process(cmd, check=False)
+    out = (result.stdout or b"").decode("utf-8", "replace").replace("\x00", "")
+    err = (result.stderr or b"").decode("utf-8", "replace").replace("\x00", "")
+    if check and result.returncode != 0:
+        raise SandboxError(f"docker {' '.join(args[:2])} failed ({result.returncode}): {err.strip() or out.strip()}")
+    return result.returncode, out
+
+
+async def docker_available() -> bool:
+    try:
+        code, _ = await _docker("info", "--format", "{{.ServerVersion}}", check=False, timeout=120)
+        return code == 0
+    except (OSError, TimeoutError):
+        return False
+
+
+def env_volume(cfg: SandboxConfig) -> str:
+    digest = hashlib.sha256(f"{cfg.image}\n{cfg.install}".encode()).hexdigest()[:16]
+    return f"sidproof-env-{digest}"
+
+
+async def prepare(cfg: SandboxConfig) -> str:
+    """Run the install step once and cache it in a volume. Returns the volume name."""
+    volume = env_volume(cfg)
+    if not cfg.install:
+        return volume
+    code, _ = await _docker("run", "--rm", "-v", f"{volume}:{ENV_MOUNT}:ro", cfg.image,
+                            "test", "-f", f"{ENV_MOUNT}/{MARKER}", check=False)
+    if code == 0:
+        return volume
+    # One line on purpose: some Docker wrappers pass arguments through shells that stop at line breaks.
+    script = f"set -e; {cfg.install.strip()}; touch {ENV_MOUNT}/{MARKER}"
+    await _docker("run", "--rm", "-v", f"{volume}:{ENV_MOUNT}", cfg.image, "sh", "-c", script, timeout=1800)
+    return volume
+
+
+def run_args(cfg: SandboxConfig, *, name: str, volume: str, workspace: Path | None,
+             base_dir: Path, cmd: list[str]) -> list[str]:
+    args = [
+        "run", "-i", "--name", name,
+        "--network", cfg.network,
+        "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges",
+        "--pids-limit", str(cfg.pids),
+        "--memory", cfg.memory,
+        "--cpus", cfg.cpus,
+        "--user", cfg.user,
+        "-e", "HOME=/tmp",
+        "-v", f"{volume}:{ENV_MOUNT}:ro",
+    ]
+    if workspace is not None:
+        args += ["-v", f"{host_path(workspace, cmd)}:{CONTAINER_WORKSPACE}", "-w", CONTAINER_WORKSPACE]
+    for src, dst in cfg.mounts.items():
+        src_path = (base_dir / src) if not Path(src).is_absolute() else Path(src)
+        args += ["-v", f"{host_path(src_path, cmd)}:{dst}:ro"]
+    for key, value in cfg.env.items():
+        args += ["-e", f"{key}={value}"]
+    return args + [cfg.image, cfg.command, *cfg.args]
+
+
+def _is_mount_point(path: str, mounts: list[str]) -> bool:
+    """Docker creates mount points (and their parents) in the container layer; that's not the server."""
+    return any(m == path or m.startswith(path.rstrip("/") + "/") for m in mounts)
+
+
+def parse_diff(text: str, mounts: list[str] | None = None) -> list[dict[str, str]]:
+    mounts = [ENV_MOUNT, CONTAINER_WORKSPACE, *(mounts or [])]
+    kinds = {"A": "added", "C": "changed", "D": "deleted"}
+    changes = []
+    for line in text.splitlines():
+        parts = line.strip().split(" ", 1)
+        if len(parts) != 2 or parts[0] not in kinds:
+            continue
+        path = parts[1]
+        if DIFF_NOISE.search(path) or path.startswith(CONTAINER_WORKSPACE + "/"):
+            continue
+        if parts[0] != "D" and _is_mount_point(path, mounts):
+            continue
+        changes.append({"change": kinds[parts[0]], "path": path})
+    # A folder shows as "changed" whenever something inside it changes; keep only the real entries.
+    paths = [c["path"] for c in changes]
+    return [c for c in changes
+            if not (c["change"] == "changed" and any(p.startswith(c["path"].rstrip("/") + "/") for p in paths))]
+
+
+@asynccontextmanager
+async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir: Path,
+                         fill: dict[str, str] | None = None) -> AsyncIterator[tuple[Any, dict[str, Any]]]:
+    """Start the server in a container. Yields (session, log); log is filled in on exit."""
+    from .suite import fill_placeholders
+
+    volume = await prepare(cfg)
+    values = {"workspace": CONTAINER_WORKSPACE, **(fill or {})}
+    filled = SandboxConfig(**{**cfg.__dict__,
+                              "command": fill_placeholders(cfg.command, **values),
+                              "args": fill_placeholders(cfg.args, **values),
+                              "env": fill_placeholders(cfg.env, **values)})
+    cmd = docker_command()
+    name = f"sidproof-{uuid.uuid4().hex[:12]}"
+    args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd)
+    log: dict[str, Any] = {"container": name, "image": cfg.image, "network": cfg.network,
+                           "filesystem_changes": [], "exit_code": None}
+    try:
+        async with open_server(ServerSpec(cmd[0], cmd[1:] + args)) as session:
+            yield session, log
+    finally:
+        with anyio.CancelScope(shield=True):
+            try:
+                await _docker("stop", "-t", "5", name, check=False, timeout=60)
+                _, out = await _docker("diff", name, check=False, timeout=60)
+                log["filesystem_changes"] = parse_diff(out, list(cfg.mounts.values()))
+                _, code = await _docker("inspect", "-f", "{{.State.ExitCode}} {{.State.OOMKilled}}", name,
+                                        check=False, timeout=60)
+                bits = code.split()
+                if bits:
+                    log["exit_code"] = int(bits[0]) if bits[0].lstrip("-").isdigit() else None
+                    log["oom_killed"] = len(bits) > 1 and bits[1] == "true"
+            finally:
+                await _docker("rm", "-f", name, check=False, timeout=60)

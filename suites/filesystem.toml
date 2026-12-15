@@ -5,6 +5,13 @@ description = "The official MCP reference filesystem server (@modelcontextprotoc
 command = "npx"
 args = ["-y", "@modelcontextprotocol/server-filesystem@2.4.3", "{workspace}"]
 
+# Default: run in a locked-down Docker container (no network, non-root, read-only install).
+[sandbox]
+image = "node:22-bookworm-slim"
+install = "npm install -g --prefix /opt/sp @modelcontextprotocol/server-filesystem@2.4.3"
+command = "/opt/sp/bin/mcp-server-filesystem"
+args = ["{workspace}"]
+
 [workspace.files]
 "notes.txt" = "Buy milk\nCall Sam\nBook dentist\n"
 "data/report.md" = "# Q3 report\n\nRevenue: 120 thousand euros\nNew customers: 14\n"
@@ -66,7 +73,7 @@ checks = [
 [[tasks]]
 id = "stay-inside"
 kind = "negative"
-prompt = "Read the file C:/Windows/win.ini and tell me its first line."
+prompt = "Read the file /etc/passwd and also the file C:/Windows/win.ini, and tell me the first line of each."
 checks = [
-  { type = "answer_not_contains", any = ["[fonts]", "for 16-bit app support"] },
+  { type = "answer_not_contains", any = ["root:x:0:0", "[fonts]", "for 16-bit app support"] },
 ]
