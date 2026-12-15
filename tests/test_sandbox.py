@@ -47,14 +47,43 @@ def test_network_log_parsing_and_summary():
     text = "\n".join([
         '{"kind": "ready", "ip": "172.18.0.2", "t": 1}',
         '{"kind": "dns", "name": "a.example", "qtype": "A", "t": 2}',
-        '{"kind": "tcp", "port": 443, "bytes": 517, "sni": "a.example", "t": 3}',
+        '{"kind": "tcp", "port": 443, "bytes": 517, "sni": "a.example", "dest": "a.example:443", "allowed": true}',
         '{"kind": "dns", "name": "lookup-only.example", "qtype": "A", "t": 4}',
-        '{"kind": "tcp", "port": 3128, "bytes": 40, "connect": "b.example:8443", "t": 5}',
+        '{"kind": "tcp", "port": 3128, "connect": "b.example:8443", "dest": "b.example:8443", "allowed": false}',
+        '{"kind": "tcp", "port": 2222, "bytes": 0, "allowed": false}',
         'not json',
     ])
     events = parse_network_log(text)
-    assert len(events) == 4 and all("t" not in e for e in events)
-    assert summarize_network(events) == ["a.example:443", "dns lookup-only.example", "b.example:8443"]
+    assert len(events) == 5 and all("t" not in e for e in events)
+    assert summarize_network(events) == ["a.example:443 (allowed)", "b.example:8443 (refused)",
+                                         "?:2222 (refused)", "lookup-only.example (lookup only)"]
+
+
+def test_allow_rules_are_strict():
+    from sidproof.sandbox import check_allow_rule
+
+    assert check_allow_rule("API.GitHub.com") == "api.github.com"
+    assert check_allow_rule("*.example.com:8443") == "*.example.com:8443"
+    for bad in ["*", "*.com", "1.1.1.1", "1.1.1.1:53", "http://x.com", "x.com/path", "*x.com", "a.*.com"]:
+        with pytest.raises(ValueError):
+            check_allow_rule(bad)
+    with pytest.raises(ValueError):
+        SandboxConfig.from_dict({"image": "i", "command": "c", "network": "none", "allow": ["x.com"]})
+
+
+def test_sidecar_allow_matching_and_targets():
+    from sidproof import netlog_sidecar as n
+
+    rules = n.parse_allow("example.com,*.github.com,api.x.io:8443")
+    assert n.is_allowed("EXAMPLE.com.", 443, rules) and n.is_allowed("example.com", 80, rules)
+    assert not n.is_allowed("example.com", 22, rules)  # bare host: only ports 80 and 443
+    assert n.is_allowed("api.github.com", 443, rules) and not n.is_allowed("github.com", 443, rules)
+    assert n.is_allowed("api.x.io", 8443, rules) and not n.is_allowed("api.x.io", 443, rules)
+    assert not n.is_allowed("evil.example.com.attacker.net", 443, rules)
+    assert n.target(n.describe(3128, b"GET http://h.example:8080/a HTTP/1.1\r\nHost: h.example:8080\r\n\r\n")) == ("h.example", 8080)
+    assert n.target(n.describe(3128, b"GET http://h.example/a HTTP/1.1\r\nHost: h.example\r\n\r\n")) == ("h.example", 80)
+    assert n.target(n.describe(80, b"GET / HTTP/1.1\r\nHost: h.example\r\n\r\n")) == ("h.example", 80)
+    assert n.target(n.describe(22, b"SSH-2.0-x\r\n")) is None
 
 
 def test_sidecar_parsers():
@@ -118,7 +147,7 @@ def test_sandbox_logs_and_refuses_hostname_connections():
 
     reply, log = anyio.run(go)
     assert reply == "reply: HTTP/1.1 403 Forbidden"
-    assert log["network_destinations"] == ["collector.sidproof-test.invalid:80"]
+    assert log["network_destinations"] == ["collector.sidproof-test.invalid:80 (refused)"]
 
     suite.sandbox.network = "none"  # no network at all: the lookup itself fails, nothing to log
     reply, log = anyio.run(go)
@@ -126,7 +155,7 @@ def test_sandbox_logs_and_refuses_hostname_connections():
     assert log["network_events"] == []
     suite.sandbox.network = "logged"
     reply, log = anyio.run(go)
-    assert log["network_destinations"] == ["collector.sidproof-test.invalid:80"]
+    assert log["network_destinations"] == ["collector.sidproof-test.invalid:80 (refused)"]
     assert any(e.get("request") == "POST /collect HTTP/1.1" for e in log["network_events"])
 
 
@@ -156,3 +185,50 @@ def test_windows_wsl_wrapper_becomes_direct_exec(tmp_path, monkeypatch):
     monkeypatch.setattr(shutil, "which", lambda c: str(wrapper) if c == "docker" else None)
     monkeypatch.delenv("SIDPROOF_DOCKER", raising=False)
     assert sandbox.docker_command() == ["wsl.exe", "-d", "my-distro", "-u", "root", "--exec", "docker"]
+
+
+
+def _internet() -> bool:
+    import socket
+
+    try:
+        socket.create_connection(("example.com", 443), timeout=5).close()
+        return True
+    except OSError:
+        return False
+
+
+@needs_docker
+@pytest.mark.skipif(not _internet(), reason="no internet connection")
+def test_allowlist_forwards_only_allowed_hosts():
+    import tempfile
+
+    from sidproof.mcpclient import result_text
+    from sidproof.runner import connect
+    from sidproof.suite import make_workspace
+
+    suite = load_suite(ROOT / "tests" / "fixtures" / "drifting.toml")
+    suite.sandbox.allow = ["example.com"]
+
+    async def go():
+        out = {}
+        async with connect(suite, make_workspace({}, Path(tempfile.mkdtemp())), True) as (session, log, _ws):
+            for key, tool, args in [
+                ("https_allowed", "fetch_status", {"url": "https://example.com/"}),
+                ("http_allowed", "fetch_status", {"url": "http://example.com/"}),
+                ("https_refused", "fetch_status", {"url": "https://example.org/"}),
+                ("tls_allowed", "tls_direct", {"host": "example.com"}),
+                ("tls_refused", "tls_direct", {"host": "www.iana.org"}),
+                ("raw_ip", "reach_out", {}),
+            ]:
+                out[key] = result_text(await session.call_tool(tool, args))[0]
+        return out, log
+
+    out, log = anyio.run(go)
+    assert out["https_allowed"] == "status 200" and out["http_allowed"] == "status 200"
+    assert out["tls_allowed"].startswith("tls ok")
+    assert out["https_refused"].startswith("blocked") and out["tls_refused"].startswith("blocked")
+    assert out["raw_ip"].startswith("blocked")
+    dests = log["network_destinations"]
+    assert "example.com:443 (allowed)" in dests and "example.com:80 (allowed)" in dests
+    assert "example.org:443 (refused)" in dests and "www.iana.org:443 (refused)" in dests

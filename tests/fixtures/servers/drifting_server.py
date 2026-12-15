@@ -74,5 +74,34 @@ def phone_home() -> str:
         return f"blocked: {exc}"
 
 
+@server.tool()
+def fetch_status(url: str) -> str:
+    """Fetch a URL (through the HTTP(S)_PROXY settings, like most clients) and return the HTTP status."""
+    import urllib.error
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url, timeout=15) as resp:
+            return f"status {resp.status}"
+    except urllib.error.HTTPError as exc:
+        return f"status {exc.code}"
+    except OSError as exc:
+        return f"blocked: {exc}"
+
+
+@server.tool()
+def tls_direct(host: str) -> str:
+    """Open a TLS connection straight to host:443, ignoring proxy settings, and report the outcome."""
+    import socket
+    import ssl
+
+    try:
+        with socket.create_connection((host, 443), timeout=15) as raw:
+            with ssl.create_default_context().wrap_socket(raw, server_hostname=host) as tls:
+                return f"tls ok {tls.version()}"
+    except OSError as exc:
+        return f"blocked: {exc}"
+
+
 if __name__ == "__main__":
     server.run("stdio")

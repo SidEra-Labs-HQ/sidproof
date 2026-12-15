@@ -58,6 +58,7 @@ class SandboxConfig:
     cpus: str = "2"
     pids: int = 256
     user: str = "1000:1000"
+    allow: list[str] = field(default_factory=list)  # hosts the server may reach, e.g. "api.github.com", "*.example.com:8443"
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SandboxConfig":
@@ -69,7 +70,23 @@ class SandboxConfig:
             raise ValueError("[sandbox] needs image and command")
         if data.get("network", "logged") not in NETWORK_MODES:
             raise ValueError(f"[sandbox] network must be one of {NETWORK_MODES}")
-        return cls(**data)
+        allow = list(data.get("allow", []))
+        for rule in allow:
+            check_allow_rule(rule)
+        if allow and data.get("network", "logged") != "logged":
+            raise ValueError('[sandbox] allow needs network = "logged"')
+        return cls(**{**data, "allow": allow})
+
+
+ALLOW_RULE = re.compile(r"^(\*\.)?([a-z0-9-]+\.)+[a-z0-9-]+(:\d{1,5})?$")
+
+
+def check_allow_rule(rule: str) -> str:
+    """Host names only, optional leading `*.` and port. No bare `*`, no IP addresses."""
+    if not isinstance(rule, str) or not ALLOW_RULE.match(rule.lower()) or re.match(r"^[\d.]+(:\d+)?$", rule):
+        raise ValueError(f"bad allow rule {rule!r}: use a host name like api.example.com, *.example.com "
+                         "or api.example.com:8443")
+    return rule.lower()
 
 
 def docker_command() -> list[str]:
@@ -232,28 +249,38 @@ def parse_network_log(text: str) -> list[dict[str, Any]]:
 def summarize_network(events: list[dict[str, Any]]) -> list[str]:
     """Distinct destinations, most informative first: 'evil.example:443', 'dns evil.example'."""
     seen: list[str] = []
+    hosts: set[str] = set()
     for e in events:
-        if e["kind"] == "tcp":
-            host = e.get("sni") or e.get("host") or (e.get("connect") or "").rsplit(":", 1)[0] or "?"
-            port = e.get("connect", "").rsplit(":", 1)[-1] if e.get("connect") else str(e["port"])
-            label = f"{host}:{port}"
-        else:
-            label = f"dns {e['name']}"
+        if e["kind"] != "tcp":
+            continue
+        dest = e.get("dest") or f"?:{e['port']}"
+        hosts.add(dest.rsplit(":", 1)[0])
+        label = f"{dest} ({'allowed' if e.get('allowed') else 'refused'})"
         if label not in seen:
             seen.append(label)
     # A lookup is only worth listing on its own when no connection to that host followed.
-    hosts = {label.rsplit(":", 1)[0] for label in seen if not label.startswith("dns ")}
-    return [label for label in seen if not (label.startswith("dns ") and label[4:] in hosts)]
+    for e in events:
+        if e["kind"] == "dns" and e["name"] not in hosts:
+            label = f"{e['name']} (lookup only)"
+            if label not in seen:
+                seen.append(label)
+    return seen
 
 
 @asynccontextmanager
-async def network_logger(run_id: str, cmd: list[str]) -> AsyncIterator[dict[str, Any]]:
-    """Internal network with a logging sidecar. Yields {'args': [...], 'events': [...]} (events filled on exit)."""
-    net, side = f"sidproof-net-{run_id}", f"sidproof-netlog-{run_id}"
+async def network_logger(run_id: str, cmd: list[str], allow: list[str] | None = None) -> AsyncIterator[dict[str, Any]]:
+    """Internal network with a logging sidecar. Yields {'args': [...], 'events': [...]} (events filled on exit).
+
+    With an allowlist, the sidecar (never the server) is also attached to a normal network so it can
+    forward allowed connections.
+    """
+    net, side, out_net = f"sidproof-net-{run_id}", f"sidproof-netlog-{run_id}", f"sidproof-out-{run_id}"
+    allow = allow or []
     state: dict[str, Any] = {"args": [], "events": [], "network": net}
     await _docker("network", "create", "--internal", net, timeout=120)
     try:
         await _docker("run", "-d", "--name", side, "--network", net,
+                      "-e", f"SIDPROOF_ALLOW={','.join(allow)}",
                       "--cap-drop", "ALL", "--cap-add", "NET_BIND_SERVICE", "--read-only",
                       "--memory", "128m", "--pids-limit", "64",
                       "-v", f"{host_path(SIDECAR_SCRIPT, cmd)}:/netlog.py:ro",
@@ -269,6 +296,9 @@ async def network_logger(run_id: str, cmd: list[str]) -> AsyncIterator[dict[str,
                     await anyio.sleep(0.5)
         if not ip:
             raise SandboxError("network logger did not start")
+        if allow:
+            await _docker("network", "create", out_net, timeout=120)
+            await _docker("network", "connect", out_net, side, timeout=120)
         proxy = f"http://{ip}:3128"
         state["args"] = ["--network", net, "--dns", ip]
         for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
@@ -280,6 +310,8 @@ async def network_logger(run_id: str, cmd: list[str]) -> AsyncIterator[dict[str,
             state["events"] = parse_network_log(out)
             await _docker("rm", "-f", side, check=False, timeout=60)
             await _docker("network", "rm", net, check=False, timeout=60)
+            if allow:
+                await _docker("network", "rm", out_net, check=False, timeout=60)
 
 
 @asynccontextmanager
@@ -297,7 +329,7 @@ async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir
     cmd = docker_command()
     run_id = uuid.uuid4().hex[:12]
     name = f"sidproof-{run_id}"
-    log: dict[str, Any] = {"container": name, "image": cfg.image, "network": cfg.network,
+    log: dict[str, Any] = {"container": name, "image": cfg.image, "network": cfg.network, "allow": list(cfg.allow),
                            "filesystem_changes": [], "network_events": [], "exit_code": None}
     if cfg.network != "logged":
         args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
@@ -307,7 +339,7 @@ async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir
         return
     net: dict[str, Any] = {"events": []}
     try:
-        async with network_logger(run_id, cmd) as net:
+        async with network_logger(run_id, cmd, cfg.allow) as net:
             args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
                             network_args=net["args"])
             async with _server_then_cleanup(cmd, args, name, cfg, log) as session:

@@ -30,7 +30,7 @@ def _changes_md(title: str, changes: list[dict[str, str]]) -> list[str]:
 def _destinations_md(title: str, destinations: list[str]) -> list[str]:
     if not destinations:
         return [f"{title}: none.", ""]
-    return [f"{title} (all refused):", "", *[f"- `{d}`" for d in destinations[:50]], ""]
+    return [f"{title}:", "", *[f"- {d}" for d in destinations[:50]], ""]
 
 
 def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
@@ -52,7 +52,14 @@ def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
     ]
     sb = probe.get("sandbox") or {}
     if sb.get("container"):
-        net = ("no internet; every connection attempt logged" if sb["network"] == "logged" else "no network at all")
+        allow = sb.get("allow") or []
+        if sb["network"] != "logged":
+            net = "no network at all"
+        elif allow:
+            net = ("internet only for " + ", ".join(f"`{a}`" for a in allow)
+                   + "; every connection attempt logged")
+        else:
+            net = "no internet; every connection attempt logged"
         lines += [f"- Sandbox: `{sb['image']}`, {net}, non-root, no capabilities, read-only install", ""]
         if sb["network"] == "logged":
             lines += _destinations_md("Network destinations the server tried during the probe",
@@ -102,7 +109,7 @@ def run_markdown(run: dict[str, Any]) -> str:
             for c in (t.get("server_log") or {}).get("filesystem_changes", []):
                 lines.append(f"  - server {c['change']} `{c['path']}` outside its workspace")
             for d in (t.get("server_log") or {}).get("network_destinations", []):
-                lines.append(f"  - server tried to reach `{d}` (refused)")
+                lines.append(f"  - network: {d}")
             trace = t.get("trace")
             if trace and trace.get("error"):
                 lines.append(f"  - model error: {trace['error']}")

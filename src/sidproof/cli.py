@@ -25,9 +25,23 @@ WARNING = ("Not sandboxed: SidProof is starting the server as a normal process o
 
 def _want_sandbox(suite: Suite, args: argparse.Namespace) -> bool | None:
     """True/False, or None after printing why we can't go on."""
-    if args.no_sandbox:
+    if args.no_sandbox and not getattr(args, "allow", None):
         print(WARNING, file=sys.stderr)
         return False
+    if getattr(args, "allow", None):
+        if suite.sandbox is None or args.no_sandbox:
+            print("--allow only works with the sandbox.", file=sys.stderr)
+            return None
+        from .sandbox import check_allow_rule
+        try:
+            extra = [check_allow_rule(a) for a in args.allow]
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return None
+        if suite.sandbox.network != "logged":
+            print('--allow needs network = "logged" in the suite.', file=sys.stderr)
+            return None
+        suite.sandbox.allow = sorted(set(suite.sandbox.allow) | set(extra))
     if suite.sandbox is None:
         print(f"Suite {suite.name!r} has no [sandbox] section. Add one, or pass --no-sandbox "
               "to run the server directly on this computer (trusted servers only).", file=sys.stderr)
@@ -105,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--suite", help="suite file (uses its server and [[repeat]] calls)")
     p.add_argument("--tokenizer", help="llama-server URL for exact token counts")
     p.add_argument("--out", default="results", help="folder for JSON and Markdown output")
+    p.add_argument("--allow", action="append", metavar="HOST",
+                   help="let the sandboxed server reach this host (repeatable), e.g. api.github.com or *.example.com:8443")
     p.add_argument("--no-sandbox", action="store_true",
                    help="run the suite's server directly on this computer (trusted servers only)")
     p.add_argument("command", nargs=argparse.REMAINDER, help="-- server command and args")
@@ -117,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--task", action="append", help="run only this task id (repeatable)")
     r.add_argument("--tokenizer", help="llama-server URL for exact token counts (default: first model)")
     r.add_argument("--out", default="results", help="folder for JSON and Markdown output")
+    r.add_argument("--allow", action="append", metavar="HOST",
+                   help="let the sandboxed server reach this host (repeatable), e.g. api.github.com or *.example.com:8443")
     r.add_argument("--no-sandbox", action="store_true",
                    help="run the server directly on this computer (trusted servers only)")
     r.add_argument("--keep", action="store_true", help="keep each task's workspace for inspection")
