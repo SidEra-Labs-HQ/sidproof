@@ -47,6 +47,7 @@ class Suite:
     tasks: list[Task] = field(default_factory=list)
     repeat: list[RepeatCall] = field(default_factory=list)
     sandbox: SandboxConfig | None = None
+    secrets: list[str] = field(default_factory=list)  # names of environment variables the server needs
     path: Path | None = None
 
     @property
@@ -98,8 +99,19 @@ def parse_suite(data: dict[str, Any], path: Path | None = None) -> Suite:
             sandbox = SandboxConfig.from_dict(dict(data["sandbox"]))
         except (TypeError, ValueError) as exc:
             raise SuiteError(f"[sandbox]: {exc}") from exc
+    from .keys import SecretError, check_secret_name
+    try:
+        secrets = [check_secret_name(n) for n in data.get("secrets", [])]
+    except SecretError as exc:
+        raise SuiteError(str(exc)) from exc
+    if len(set(secrets)) != len(secrets):
+        raise SuiteError("secrets lists a name twice")
+    for name in secrets:
+        if name in spec.env or (sandbox and name in sandbox.env):
+            raise SuiteError(f"{name} is in secrets and also set in env; keep key values out of suite files")
     return Suite(
         sandbox=sandbox,
+        secrets=secrets,
         name=data.get("name") or (path.stem if path else "suite"),
         description=data.get("description", ""),
         server=spec,

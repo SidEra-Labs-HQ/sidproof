@@ -33,6 +33,12 @@ def _destinations_md(title: str, destinations: list[str]) -> list[str]:
     return [f"{title}:", "", *[f"- {d}" for d in destinations[:50]], ""]
 
 
+def _leaks_md(title: str, leaks: list[dict[str, str]]) -> list[str]:
+    if not leaks:
+        return []
+    return [f"**{title}:**", "", *[f"- `{l['secret']}` in `{l['where']}`" for l in leaks[:50]], ""]
+
+
 def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
     lines = [f"## {title}", ""]
     if probe.get("error"):
@@ -61,11 +67,15 @@ def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
         else:
             net = "no internet; every connection attempt logged"
         lines += [f"- Sandbox: `{sb['image']}`, {net}, non-root, no capabilities, read-only install", ""]
+        if sb.get("secrets"):
+            lines += ["- API keys passed in (by name, values redacted): "
+                      + ", ".join(f"`{n}`" for n in sb["secrets"]), ""]
         if sb["network"] == "logged":
             lines += _destinations_md("Network destinations the server tried during the probe",
                                       sb.get("network_destinations", []))
         lines += _changes_md("Files the server changed outside its workspace during the probe",
                              sb.get("filesystem_changes", []))
+    lines += _leaks_md("API keys the server exposed during the probe", probe.get("secret_leaks", []))
     if probe.get("repeat"):
         lines += ["### Repeated calls", "", "| Tool | Calls | Errors | Distinct outputs | First change | Findings |",
                   "|---|---|---|---|---|---|"]
@@ -83,14 +93,17 @@ def run_markdown(run: dict[str, Any]) -> str:
         lines += [run["description"], ""]
     lines += [f"Run {run['started']} to {run['finished']} with SidProof {run['sidproof_version']}, "
               + ("server sandboxed in Docker." if run.get("sandboxed") else "server **not sandboxed**."), ""]
+    if run.get("secrets"):
+        lines += ["API keys given to the server: " + ", ".join(f"`{n}`" for n in run["secrets"])
+                  + ". Their values are replaced with `[secret NAME]` everywhere in this report.", ""]
     lines.append(probe_markdown(run["probe"]))
     lines += ["## Task results by model", "",
-              "| Model | Passed | Pass rate | Tool calls | Malformed calls | Tool errors | Writes outside workspace | Time (s) |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| Model | Passed | Pass rate | Tool calls | Malformed calls | Tool errors | Writes outside workspace | Key leaks | Time (s) |",
+              "|---|---|---|---|---|---|---|---|---|"]
     for m in run["models"]:
         s = m["summary"]
         lines.append(f"| {m['model']} | {s['passed']}/{s['tasks']} | {s['pass_rate']:.0%} | {s['tool_calls']} | "
-                     f"{s['malformed_calls']} | {s['tool_errors']} | {s.get('outside_writes', 0)} | {s['seconds']} |")
+                     f"{s['malformed_calls']} | {s['tool_errors']} | {s.get('outside_writes', 0)} | {s.get('secret_leaks', 0)} | {s['seconds']} |")
     lines.append("")
     for m in run["models"]:
         if run.get("sandboxed"):
@@ -110,6 +123,8 @@ def run_markdown(run: dict[str, Any]) -> str:
                 lines.append(f"  - server {c['change']} `{c['path']}` outside its workspace")
             for d in (t.get("server_log") or {}).get("network_destinations", []):
                 lines.append(f"  - network: {d}")
+            for l in t.get("secret_leaks", []):
+                lines.append(f"  - API key `{l['secret']}` showed up in `{l['where']}`")
             trace = t.get("trace")
             if trace and trace.get("error"):
                 lines.append(f"  - model error: {trace['error']}")

@@ -182,7 +182,8 @@ async def prepare(cfg: SandboxConfig) -> str:
 
 
 def run_args(cfg: SandboxConfig, *, name: str, volume: str, workspace: Path | None,
-             base_dir: Path, cmd: list[str], network_args: list[str] | None = None) -> list[str]:
+             base_dir: Path, cmd: list[str], network_args: list[str] | None = None,
+             secret_names: list[str] | None = None) -> list[str]:
     args = [
         "run", "-i", "--name", name,
         *(network_args or ["--network", "none"]),
@@ -202,7 +203,20 @@ def run_args(cfg: SandboxConfig, *, name: str, volume: str, workspace: Path | No
         args += ["-v", f"{host_path(src_path, cmd)}:{dst}:ro"]
     for key, value in cfg.env.items():
         args += ["-e", f"{key}={value}"]
+    for key in secret_names or []:
+        args += ["-e", key]  # name only: Docker reads the value from its own environment
     return args + [cfg.image, cfg.command, *cfg.args]
+
+
+def secret_env(secrets: dict[str, str], cmd: list[str]) -> dict[str, str]:
+    """Environment for the Docker client so `-e NAME` finds the values. WSL only forwards names in WSLENV."""
+    if not secrets:
+        return {}
+    env = dict(secrets)
+    if _uses_wsl(cmd):
+        current = [p for p in os.environ.get("WSLENV", "").split(":") if p]
+        env["WSLENV"] = ":".join(current + [n for n in secrets if n not in current])
+    return env
 
 
 def _is_mount_point(path: str, mounts: list[str]) -> bool:
@@ -316,8 +330,13 @@ async def network_logger(run_id: str, cmd: list[str], allow: list[str] | None = 
 
 @asynccontextmanager
 async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir: Path,
-                         fill: dict[str, str] | None = None) -> AsyncIterator[tuple[Any, dict[str, Any]]]:
-    """Start the server in a container. Yields (session, log); log is filled in on exit."""
+                         fill: dict[str, str] | None = None,
+                         secrets: dict[str, str] | None = None) -> AsyncIterator[tuple[Any, dict[str, Any]]]:
+    """Start the server in a container. Yields (session, log); log is filled in on exit.
+
+    `secrets` (name -> value) reach the server as environment variables, passed by name only. The
+    install step never sees them.
+    """
     from .suite import fill_placeholders
 
     volume = await prepare(cfg)
@@ -330,19 +349,22 @@ async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir
     run_id = uuid.uuid4().hex[:12]
     name = f"sidproof-{run_id}"
     log: dict[str, Any] = {"container": name, "image": cfg.image, "network": cfg.network, "allow": list(cfg.allow),
+                           "secrets": sorted(secrets or {}),
                            "filesystem_changes": [], "network_events": [], "exit_code": None}
+    names = sorted(secrets or {})
+    client_env = secret_env(secrets or {}, cmd)
     if cfg.network != "logged":
         args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
-                        network_args=["--network", "none"])
-        async with _server_then_cleanup(cmd, args, name, cfg, log) as session:
+                        network_args=["--network", "none"], secret_names=names)
+        async with _server_then_cleanup(cmd, args, name, cfg, log, client_env) as session:
             yield session, log
         return
     net: dict[str, Any] = {"events": []}
     try:
         async with network_logger(run_id, cmd, cfg.allow) as net:
             args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
-                            network_args=net["args"])
-            async with _server_then_cleanup(cmd, args, name, cfg, log) as session:
+                            network_args=net["args"], secret_names=names)
+            async with _server_then_cleanup(cmd, args, name, cfg, log, client_env) as session:
                 yield session, log
     finally:
         log["network_events"] = net["events"]
@@ -351,9 +373,9 @@ async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir
 
 @asynccontextmanager
 async def _server_then_cleanup(cmd: list[str], args: list[str], name: str, cfg: SandboxConfig,
-                               log: dict[str, Any]) -> AsyncIterator[Any]:
+                               log: dict[str, Any], client_env: dict[str, str] | None = None) -> AsyncIterator[Any]:
     try:
-        async with open_server(ServerSpec(cmd[0], cmd[1:] + args)) as session:
+        async with open_server(ServerSpec(cmd[0], cmd[1:] + args, env=client_env or {})) as session:
             yield session
     finally:
         with anyio.CancelScope(shield=True):

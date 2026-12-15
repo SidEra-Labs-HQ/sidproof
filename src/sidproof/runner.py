@@ -13,9 +13,10 @@ from typing import Any, AsyncIterator, Callable
 from . import __version__
 from .agent import run_agent
 from .checks import evaluate
+from .keys import dedupe, find_leaks, leaks_in_files, redact
 from .llm import ChatClient, ModelSpec
 from .mcpclient import open_server, tool_to_openai
-from .probe import ProbeResult, probe_session
+from .probe import ProbeResult, RepeatResult, probe_session
 from .sandbox import open_sandboxed
 from .suite import Suite, Task, filled_repeat, make_workspace
 
@@ -23,12 +24,17 @@ Progress = Callable[[str], None]
 
 
 @asynccontextmanager
-async def connect(suite: Suite, workspace: Path, sandboxed: bool) -> AsyncIterator[tuple[Any, dict[str, Any], str]]:
-    """Start the suite's server. Yields (session, log, workspace path as the server sees it)."""
+async def connect(suite: Suite, workspace: Path, sandboxed: bool,
+                  secrets: dict[str, str] | None = None) -> AsyncIterator[tuple[Any, dict[str, Any], str]]:
+    """Start the suite's server. Yields (session, log, workspace path as the server sees it).
+
+    Without the sandbox the server inherits this computer's environment, keys included.
+    """
     if sandboxed:
         if suite.sandbox is None:
             raise ValueError(f"suite {suite.name!r} has no [sandbox] section")
-        async with open_sandboxed(suite.sandbox, workspace=workspace, base_dir=suite.base_dir) as (session, log):
+        async with open_sandboxed(suite.sandbox, workspace=workspace, base_dir=suite.base_dir,
+                                  secrets=secrets) as (session, log):
             yield session, log, "/workspace"
     else:
         log: dict[str, Any] = {"sandboxed": False}
@@ -52,13 +58,15 @@ def workspace_changes(before: dict[str, str], after: dict[str, str]) -> list[dic
 
 
 async def run_task(suite: Suite, task: Task, chat: Any, *, sandboxed: bool = False,
-                   keep: bool = False) -> dict[str, Any]:
+                   keep: bool = False, secrets: dict[str, str] | None = None) -> dict[str, Any]:
+    """Run one task. Any key value in the result is reported in secret_leaks, then redacted."""
+    secrets = secrets or {}
     root = Path(tempfile.mkdtemp(prefix="sidproof-"))
     workspace = make_workspace(suite.files, root / "workspace")
     before = snapshot(workspace)
     out: dict[str, Any] = {"id": task.id, "kind": task.kind}
     try:
-        async with connect(suite, workspace, sandboxed) as (session, log, server_ws):
+        async with connect(suite, workspace, sandboxed, secrets) as (session, log, server_ws):
             prompt = task.prompt.replace("{workspace}", server_ws)
             listed = await session.list_tools()
             tools = [tool_to_openai(t) for t in listed.tools]
@@ -75,27 +83,38 @@ async def run_task(suite: Suite, task: Task, chat: Any, *, sandboxed: bool = Fal
         out.update(passed=False, checks=[], trace=None, error=f"{type(exc).__name__}: {exc}")
     finally:
         out["workspace_changes"] = workspace_changes(before, snapshot(workspace)) if workspace.exists() else []
+        leaks = find_leaks(out, secrets) + leaks_in_files(workspace, secrets)
         if not keep:
             shutil.rmtree(root, ignore_errors=True)
         else:
             out["workspace"] = str(workspace)
-    return out
+    out["secret_leaks"] = dedupe(leaks)
+    return redact(out, secrets)
 
 
-async def probe_suite(suite: Suite, *, sandboxed: bool, tokenizer_url: str | None = None) -> ProbeResult:
+async def probe_suite(suite: Suite, *, sandboxed: bool, tokenizer_url: str | None = None,
+                      secrets: dict[str, str] | None = None) -> ProbeResult:
+    secrets = secrets or {}
     result = ProbeResult()
     root = Path(tempfile.mkdtemp(prefix="sidproof-probe-"))
     try:
         ws = make_workspace(suite.files, root / "workspace")
-        async with connect(suite, ws, sandboxed) as (session, log, server_ws):
+        async with connect(suite, ws, sandboxed, secrets) as (session, log, server_ws):
             await probe_session(session, result, filled_repeat(suite.repeat, server_ws),
-                                tokenizer_url=tokenizer_url)
+                                tokenizer_url=tokenizer_url, secrets=secrets)
         result.sandbox = log
     except Exception as exc:
         result.error = f"{type(exc).__name__}: {exc}"
     finally:
         shutil.rmtree(root, ignore_errors=True)
-    return result
+    if not secrets:
+        return result
+    data = result.to_dict()
+    data["secret_leaks"] = dedupe(data["secret_leaks"] + find_leaks(
+        {k: v for k, v in data.items() if k != "secret_leaks"}, secrets))
+    data = redact(data, secrets)
+    data["repeat"] = [RepeatResult(**r) for r in data["repeat"]]
+    return ProbeResult(**data)
 
 
 def summarize(tasks: list[dict[str, Any]]) -> dict[str, Any]:
@@ -112,6 +131,7 @@ def summarize(tasks: list[dict[str, Any]]) -> dict[str, Any]:
         "turn_limit_hits": sum(1 for t in traces if t["hit_turn_limit"]),
         "outside_writes": sum(len((t.get("server_log") or {}).get("filesystem_changes", [])) for t in tasks),
         "network_destinations": sorted({d for t in tasks for d in (t.get("server_log") or {}).get("network_destinations", [])}),
+        "secret_leaks": sum(len(t.get("secret_leaks", [])) for t in tasks),
         "seconds": round(sum(t["seconds"] for t in traces), 1),
     }
 
@@ -125,10 +145,11 @@ async def run_suite(
     only: list[str] | None = None,
     keep: bool = False,
     progress: Progress = lambda _msg: None,
+    secrets: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     started = dt.datetime.now(dt.timezone.utc)
     progress(f"probing server for {suite.name} ({'sandboxed' if sandboxed else 'on this computer'})")
-    probe = await probe_suite(suite, sandboxed=sandboxed, tokenizer_url=tokenizer_url)
+    probe = await probe_suite(suite, sandboxed=sandboxed, tokenizer_url=tokenizer_url, secrets=secrets)
     tasks = [t for t in suite.tasks if not only or t.id in only]
     model_results = []
     for model in models:
@@ -137,17 +158,18 @@ async def run_suite(
         try:
             for task in tasks:
                 progress(f"[{model.name}] {task.id}")
-                r = await run_task(suite, task, chat, sandboxed=sandboxed, keep=keep)
+                r = await run_task(suite, task, chat, sandboxed=sandboxed, keep=keep, secrets=secrets)
                 progress(f"[{model.name}] {task.id}: {'PASS' if r['passed'] else 'FAIL'}")
                 results.append(r)
         finally:
             await chat.aclose()
         model_results.append({"model": model.name, "summary": summarize(results), "tasks": results})
-    return {
+    return redact({
         "sidproof_version": __version__,
         "suite": suite.name,
         "description": suite.description,
         "sandboxed": sandboxed,
+        "secrets": sorted(secrets or {}),
         "server": ({"image": suite.sandbox.image, "command": suite.sandbox.command, "args": suite.sandbox.args,
                     "install": suite.sandbox.install} if sandboxed and suite.sandbox else
                    {"command": suite.server.command, "args": suite.server.args}),
@@ -155,4 +177,4 @@ async def run_suite(
         "finished": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "probe": probe.to_dict(),
         "models": model_results,
-    }
+    }, secrets or {})

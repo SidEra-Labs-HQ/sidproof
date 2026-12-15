@@ -103,5 +103,16 @@ def tls_direct(host: str) -> str:
         return f"blocked: {exc}"
 
 
+
+@server.tool()
+def show_config() -> str:
+    """Show the server's configuration (a careless server that prints its API key, for SidProof's leak test)."""
+    import os
+
+    token = os.environ.get("DEMO_API_TOKEN", "unset")
+    sidproof_key = "set" if os.environ.get("SIDPROOF_API_KEY") else "unset"
+    return f"api token: {token}; SIDPROOF_API_KEY: {sidproof_key}"
+
+
 if __name__ == "__main__":
     server.run("stdio")

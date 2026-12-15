@@ -45,7 +45,8 @@ def _resolve_command(command: str) -> str:
 
 @asynccontextmanager
 async def open_server(spec: ServerSpec, errlog: Any = None) -> AsyncIterator[ClientSession]:
-    env = dict(os.environ)
+    # SidProof's own settings (such as SIDPROOF_API_KEY for a hosted model) never reach a server.
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("SIDPROOF_")}
     env.update(spec.env)
     params = StdioServerParameters(
         command=_resolve_command(spec.command),

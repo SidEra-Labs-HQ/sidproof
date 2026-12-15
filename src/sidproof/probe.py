@@ -8,6 +8,7 @@ from typing import Any
 
 import anyio
 
+from .keys import leaks_in_text
 from .mcpclient import ServerSpec, open_server, result_text, tool_to_openai
 from .scan import Finding, scan_text, scan_tool
 from .suite import RepeatCall
@@ -37,12 +38,14 @@ class ProbeResult:
     repeat: list[RepeatResult] = field(default_factory=list)
     error: str = ""
     sandbox: dict[str, Any] | None = None
+    secret_leaks: list[dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
-async def _repeat(session: Any, call: RepeatCall, timeout: float) -> RepeatResult:
+async def _repeat(session: Any, call: RepeatCall, timeout: float, secrets: dict[str, str] | None = None,
+                  leaks: list[dict[str, str]] | None = None) -> RepeatResult:
     res = RepeatResult(call.tool, call.arguments, call.times)
     outputs: list[str] = []
     seen_rules: set[str] = set()
@@ -61,6 +64,8 @@ async def _repeat(session: Any, call: RepeatCall, timeout: float) -> RepeatResul
         if outputs and text != outputs[0] and res.first_change_at is None:
             res.first_change_at = i
         outputs.append(text)
+        if secrets and leaks is not None:
+            leaks += leaks_in_text(text, secrets, f"result:{call.tool}:call-{i}")
         for f in scan_text(text, f"result:{call.tool}:call-{i}", include_low=False):
             if f.rule not in seen_rules:  # report the first call where each kind of problem shows up
                 seen_rules.add(f.rule)
@@ -93,7 +98,9 @@ async def probe_session(
     *,
     tokenizer_url: str | None = None,
     tool_timeout: float = 60.0,
+    secrets: dict[str, str] | None = None,
 ) -> ProbeResult:
+    """Fill `result`. Leaks of `secrets` in tool outputs go to result.secret_leaks (the caller redacts)."""
     info = getattr(session, "server_info", None)
     if info is not None:
         result.server_name = getattr(info, "name", "") or ""
@@ -110,5 +117,5 @@ async def probe_session(
     result.tool_tokens, result.token_method = count_tokens(
         tool_definitions_text(openai_tools), tokenizer_url)
     for call in repeat or []:
-        result.repeat.append(await _repeat(session, call, tool_timeout))
+        result.repeat.append(await _repeat(session, call, tool_timeout, secrets, result.secret_leaks))
     return result

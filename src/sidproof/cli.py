@@ -11,6 +11,7 @@ from pathlib import Path
 import anyio
 
 from . import __version__
+from .keys import SecretError, check_secret_name, missing, redact, resolve
 from .llm import ModelSpec
 from .mcpclient import ServerSpec
 from .probe import probe_server
@@ -53,6 +54,21 @@ def _want_sandbox(suite: Suite, args: argparse.Namespace) -> bool | None:
     return True
 
 
+def _secrets(names: list[str], args: argparse.Namespace) -> dict[str, str] | None:
+    """Suite secrets plus --secret names, read from the environment. None after printing why not."""
+    try:
+        wanted = sorted(set(names) | {check_secret_name(n) for n in (getattr(args, "secret", None) or [])})
+    except SecretError as exc:
+        print(str(exc), file=sys.stderr)
+        return None
+    gone = missing(wanted)
+    if gone:
+        print("This server needs API keys from environment variables. Set them in your shell first "
+              "(SidProof never reads keys from files or the command line): " + ", ".join(gone), file=sys.stderr)
+        return None
+    return resolve(wanted)
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "run"
 
@@ -72,15 +88,22 @@ def cmd_probe(args: argparse.Namespace) -> int:
         if sandboxed is None:
             return 2
         name = suite.name
-        result = anyio.run(lambda: probe_suite(suite, sandboxed=sandboxed, tokenizer_url=args.tokenizer))
+        secrets = _secrets(suite.secrets, args)
+        if secrets is None:
+            return 2
+        result = anyio.run(lambda: probe_suite(suite, sandboxed=sandboxed, tokenizer_url=args.tokenizer,
+                                               secrets=secrets))
     else:
         if not args.command:
             print("give --suite FILE or a server command after --", file=sys.stderr)
             return 2
         print(WARNING, file=sys.stderr)
+        secrets = _secrets([], args)
+        if secrets is None:
+            return 2
         spec, name = ServerSpec(args.command[0], args.command[1:]), args.command[0]
         result = anyio.run(lambda: probe_server(spec, [], tokenizer_url=args.tokenizer))
-    data = result.to_dict()
+    data = redact(result.to_dict(), secrets)
     md = probe_markdown(data, f"SidProof probe: {name}")
     if args.out:
         jp, mp = _write(Path(args.out), f"probe-{_slug(name)}", data, md)
@@ -95,13 +118,16 @@ def cmd_run(args: argparse.Namespace) -> int:
     sandboxed = _want_sandbox(suite, args)
     if sandboxed is None:
         return 2
+    secrets = _secrets(suite.secrets, args)
+    if secrets is None:
+        return 2
 
     def progress(msg: str) -> None:
         print(msg, file=sys.stderr, flush=True)
 
     tokenizer = args.tokenizer or (models[0].base_url if models else None)
     run = anyio.run(lambda: run_suite(suite, models, sandboxed=sandboxed, tokenizer_url=tokenizer, only=args.task or None,
-                                      keep=args.keep, progress=progress))
+                                      keep=args.keep, progress=progress, secrets=secrets))
     md = run_markdown(run)
     stem = f"{_slug(suite.name)}-{run['started'][:19].replace(':', '').replace('-', '')}"
     jp, mp = _write(Path(args.out), stem, run, md)
@@ -123,6 +149,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="let the sandboxed server reach this host (repeatable), e.g. api.github.com or *.example.com:8443")
     p.add_argument("--no-sandbox", action="store_true",
                    help="run the suite's server directly on this computer (trusted servers only)")
+    p.add_argument("--secret", action="append", metavar="NAME",
+                   help="pass this environment variable to the server as an API key (repeatable); "
+                        "its value is kept out of all output")
     p.add_argument("command", nargs=argparse.REMAINDER, help="-- server command and args")
     p.set_defaults(func=cmd_probe)
 
@@ -137,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="let the sandboxed server reach this host (repeatable), e.g. api.github.com or *.example.com:8443")
     r.add_argument("--no-sandbox", action="store_true",
                    help="run the server directly on this computer (trusted servers only)")
+    r.add_argument("--secret", action="append", metavar="NAME",
+                   help="pass this environment variable to the server as an API key (repeatable); "
+                        "its value is kept out of all output")
     r.add_argument("--keep", action="store_true", help="keep each task's workspace for inspection")
     r.set_defaults(func=cmd_run)
 

@@ -99,7 +99,21 @@ or `--allow api.github.com` on the command line (repeatable). A plain host name 
 
 The server still has no route out. Only the logging container is attached to a normal network, and it forwards a connection only when its destination is on the list. HTTPS passes through untouched, matched by the TLS server name (no decryption, so certificates still check out). Plain HTTP and proxy `CONNECT` requests are forwarded the same way. Every connection, allowed or refused, appears in the report.
 
-Servers that need secrets (API keys) are not supported yet: SidProof doesn't pass keys into the sandbox.
+### Servers that need API keys
+
+Name the keys at the top of the suite, never their values:
+
+```toml
+secrets = ["GITHUB_TOKEN"]
+```
+
+or add `--secret GITHUB_TOKEN` on the command line (repeatable). SidProof reads the values only from your environment variables and stops with a message if one isn't set. Combine it with an allowlist so the server can reach its API.
+
+- The key reaches the container by name (`docker run -e GITHUB_TOKEN`), so the value never appears on a command line, in a file or in `docker inspect` output that SidProof saves. On Windows with Docker in WSL, SidProof adds the names to `WSLENV` so WSL forwards them. The install step never sees keys.
+- Any key value that shows up in a tool's output, the model's answer, the network log or a workspace file is reported as a leak (values shorter than 8 characters are too likely to match by chance, so they aren't reported).
+- Every value is replaced with `[secret NAME]` in the JSON and Markdown results. The model itself still sees real tool output during a run, so use a local model or one you trust with the key.
+- SidProof's own settings (`SIDPROOF_*`, such as `SIDPROOF_API_KEY` for a hosted model) are never passed to a server, sandboxed or not, and can't be listed as secrets.
+- With `--no-sandbox` the server inherits your whole environment, as any program you start does; leak checks and redaction still apply to the named keys.
 
 Other `[sandbox]` keys: `env`, `mounts` (host folder relative to the suite file, mapped read-only into the container), `network` (`logged`, the default, or `none` for no network interface at all), `memory` (default `1g`), `cpus` (default `2`), `pids` (default `256`), `user` (default `1000:1000`).
 
@@ -113,12 +127,11 @@ Findings are evidence for a person to review, not verdicts. A pattern match in a
 
 ## Roadmap
 
-1. Pass API keys into the sandbox safely (from the environment, never the command line), so servers that need them can be tested.
-2. More suites for popular servers.
-3. Public leaderboard and per-server report pages (static, GitHub Pages).
-4. GitHub Action so server authors can catch regressions in CI.
-5. Agent-skill testing (with and without the skill, trigger rate).
-6. A SidProof MCP server so agents can look up a report before using a server.
+1. More suites for popular servers.
+2. Public leaderboard and per-server report pages (static, GitHub Pages).
+3. GitHub Action so server authors can catch regressions in CI.
+4. Agent-skill testing (with and without the skill, trigger rate).
+5. A SidProof MCP server so agents can look up a report before using a server.
 
 ## Development
 
