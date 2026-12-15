@@ -111,6 +111,7 @@ def summarize(tasks: list[dict[str, Any]]) -> dict[str, Any]:
         "tool_errors": sum(1 for t in traces for c in t["calls"] if c["problem"] in ("tool-error", "exception", "timeout")),
         "turn_limit_hits": sum(1 for t in traces if t["hit_turn_limit"]),
         "outside_writes": sum(len((t.get("server_log") or {}).get("filesystem_changes", [])) for t in tasks),
+        "network_destinations": sorted({d for t in tasks for d in (t.get("server_log") or {}).get("network_destinations", [])}),
         "seconds": round(sum(t["seconds"] for t in traces), 1),
     }
 

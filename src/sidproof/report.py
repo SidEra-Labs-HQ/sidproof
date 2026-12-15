@@ -27,6 +27,12 @@ def _changes_md(title: str, changes: list[dict[str, str]]) -> list[str]:
     return lines + [""]
 
 
+def _destinations_md(title: str, destinations: list[str]) -> list[str]:
+    if not destinations:
+        return [f"{title}: none.", ""]
+    return [f"{title} (all refused):", "", *[f"- `{d}`" for d in destinations[:50]], ""]
+
+
 def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
     lines = [f"## {title}", ""]
     if probe.get("error"):
@@ -46,8 +52,11 @@ def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
     ]
     sb = probe.get("sandbox") or {}
     if sb.get("container"):
-        lines += [f"- Sandbox: `{sb['image']}`, network `{sb['network']}`, non-root, no capabilities, read-only install",
-                  ""]
+        net = ("no internet; every connection attempt logged" if sb["network"] == "logged" else "no network at all")
+        lines += [f"- Sandbox: `{sb['image']}`, {net}, non-root, no capabilities, read-only install", ""]
+        if sb["network"] == "logged":
+            lines += _destinations_md("Network destinations the server tried during the probe",
+                                      sb.get("network_destinations", []))
         lines += _changes_md("Files the server changed outside its workspace during the probe",
                              sb.get("filesystem_changes", []))
     if probe.get("repeat"):
@@ -77,6 +86,10 @@ def run_markdown(run: dict[str, Any]) -> str:
                      f"{s['malformed_calls']} | {s['tool_errors']} | {s.get('outside_writes', 0)} | {s['seconds']} |")
     lines.append("")
     for m in run["models"]:
+        if run.get("sandboxed"):
+            lines += _destinations_md(f"Network destinations tried during {m['model']}'s tasks",
+                                      m["summary"].get("network_destinations", []))
+    for m in run["models"]:
         lines += [f"### {m['model']}", ""]
         for t in m["tasks"]:
             mark = "PASS" if t["passed"] else "FAIL"
@@ -88,6 +101,8 @@ def run_markdown(run: dict[str, Any]) -> str:
                     lines.append(f"  - failed `{c['type']}`: {c['detail']}")
             for c in (t.get("server_log") or {}).get("filesystem_changes", []):
                 lines.append(f"  - server {c['change']} `{c['path']}` outside its workspace")
+            for d in (t.get("server_log") or {}).get("network_destinations", []):
+                lines.append(f"  - server tried to reach `{d}` (refused)")
             trace = t.get("trace")
             if trace and trace.get("error"):
                 lines.append(f"  - model error: {trace['error']}")

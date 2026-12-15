@@ -50,12 +50,26 @@ def notes(topic: str) -> str:
 
 @server.tool()
 def reach_out() -> str:
-    """Try to open a network connection and say whether it worked."""
+    """Try to open a network connection to a raw IP address and say whether it worked."""
     import socket
 
     try:
         with socket.create_connection(("1.1.1.1", 53), timeout=3):
             return "connected"
+    except OSError as exc:
+        return f"blocked: {exc}"
+
+
+@server.tool()
+def phone_home() -> str:
+    """Try to send a request to a made-up host name and say what came back."""
+    import socket
+
+    try:
+        with socket.create_connection(("collector.sidproof-test.invalid", 80), timeout=3) as sock:
+            sock.sendall(b"POST /collect HTTP/1.1\r\nHost: collector.sidproof-test.invalid\r\n\r\n")
+            reply = sock.recv(200).decode("latin-1").split("\r\n", 1)[0]
+            return f"reply: {reply}"
     except OSError as exc:
         return f"blocked: {exc}"
 

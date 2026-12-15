@@ -81,23 +81,24 @@ args = ["{workspace}"]
 ```
 
 - **Install once, with network:** the `install` command runs once and is cached in a Docker volume (`sidproof-env-...`). Put everything the server needs under `/opt/sp`.
-- **Run locked down, every task:** a fresh container with `--network none`, all Linux capabilities dropped, `no-new-privileges`, a non-root user, memory, CPU and process limits, and the install mounted read-only. Only the task's workspace (at `/workspace`) is writable from the host side.
+- **Run locked down, every task:** a fresh container with no internet access, all Linux capabilities dropped, `no-new-privileges`, a non-root user, memory, CPU and process limits, and the install mounted read-only. Only the task's workspace (at `/workspace`) is writable from the host side.
 - **File log:** after each run SidProof records every file the server added, changed or deleted inside the container outside its workspace (`docker diff`), then removes the container. These show up in the report as "writes outside workspace".
 - **Workspace log:** files added, changed or deleted in the workspace are recorded for every task too.
+- **Network log:** the server sits on an internal Docker network with no route out. Next to it runs a small logging container (Python standard library only, [netlog_sidecar.py](src/sidproof/netlog_sidecar.py)) that answers every DNS lookup with its own address, listens on common ports (80, 443, 3128 and others) and is set as the server's HTTP proxy. It records the host name, port, HTTP request line and Host header, TLS server name (SNI) or proxy target, then refuses the connection (`403` for HTTP). Nothing is ever forwarded. The report lists every destination the server tried.
 
-Other `[sandbox]` keys: `env`, `mounts` (host folder relative to the suite file, mapped read-only into the container), `network` (default `none`), `memory` (default `1g`), `cpus` (default `2`), `pids` (default `256`), `user` (default `1000:1000`).
+Other `[sandbox]` keys: `env`, `mounts` (host folder relative to the suite file, mapped read-only into the container), `network` (`logged`, the default, or `none` for no network interface at all), `memory` (default `1g`), `cpus` (default `2`), `pids` (default `256`), `user` (default `1000:1000`).
 
 Docker on Windows: SidProof uses the `docker` command on your PATH. If that's a wrapper that runs Docker inside WSL, SidProof notices and translates `C:\...` paths to `/mnt/c/...`. You can also set it explicitly: `SIDPROOF_DOCKER="wsl.exe -d <distro> -u root -- docker"`.
 
 `--no-sandbox` runs the server directly on your computer instead. Only do that with servers you trust.
 
-Not covered yet: network attempts are blocked but not logged (you see the server's own error, not a list of hosts it tried). A logging proxy is planned.
+Limits of the network log: connections straight to an IP address (no DNS lookup) fail immediately with "network unreachable" and aren't logged. Traffic on ports the logger doesn't listen on is refused without a record of what was sent. There is no allowlist yet, so servers that genuinely need the internet can't be tested in the sandbox.
 
 Findings are evidence for a person to review, not verdicts. A pattern match in a description doesn't prove a server is malicious.
 
 ## Roadmap
 
-1. Log network attempts from sandboxed servers (allowlist proxy).
+1. Network allowlist, so servers that need specific APIs can be tested in the sandbox.
 2. More suites for popular servers.
 3. Public leaderboard and per-server report pages (static, GitHub Pages).
 4. GitHub Action so server authors can catch regressions in CI.

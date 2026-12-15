@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator
 
+import json
+
 import anyio
 
 from .mcpclient import ServerSpec, open_server
@@ -32,6 +34,9 @@ from .mcpclient import ServerSpec, open_server
 CONTAINER_WORKSPACE = "/workspace"
 ENV_MOUNT = "/opt/sp"
 MARKER = ".sidproof-installed"
+SIDECAR_IMAGE = "python:3.12-slim"
+SIDECAR_SCRIPT = Path(__file__).with_name("netlog_sidecar.py")
+NETWORK_MODES = ("logged", "none")
 # Paths that change in every container and say nothing about the server.
 DIFF_NOISE = re.compile(r"^/(tmp|proc|sys|dev)(/|$)|^/root(/|$)")
 
@@ -48,7 +53,7 @@ class SandboxConfig:
     install: str = ""
     env: dict[str, str] = field(default_factory=dict)
     mounts: dict[str, str] = field(default_factory=dict)  # host path (relative to suite) -> container path
-    network: str = "none"
+    network: str = "logged"  # "logged": no internet, but every attempt is recorded; "none": no network at all
     memory: str = "1g"
     cpus: str = "2"
     pids: int = 256
@@ -62,6 +67,8 @@ class SandboxConfig:
             raise ValueError(f"unknown [sandbox] keys: {sorted(unknown)}")
         if "image" not in data or "command" not in data:
             raise ValueError("[sandbox] needs image and command")
+        if data.get("network", "logged") not in NETWORK_MODES:
+            raise ValueError(f"[sandbox] network must be one of {NETWORK_MODES}")
         return cls(**data)
 
 
@@ -158,10 +165,10 @@ async def prepare(cfg: SandboxConfig) -> str:
 
 
 def run_args(cfg: SandboxConfig, *, name: str, volume: str, workspace: Path | None,
-             base_dir: Path, cmd: list[str]) -> list[str]:
+             base_dir: Path, cmd: list[str], network_args: list[str] | None = None) -> list[str]:
     args = [
         "run", "-i", "--name", name,
-        "--network", cfg.network,
+        *(network_args or ["--network", "none"]),
         "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges",
         "--pids-limit", str(cfg.pids),
@@ -206,6 +213,75 @@ def parse_diff(text: str, mounts: list[str] | None = None) -> list[dict[str, str
             if not (c["change"] == "changed" and any(p.startswith(c["path"].rstrip("/") + "/") for p in paths))]
 
 
+def parse_network_log(text: str) -> list[dict[str, Any]]:
+    events = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("kind") in ("dns", "tcp"):
+            event.pop("t", None)
+            events.append(event)
+    return events
+
+
+def summarize_network(events: list[dict[str, Any]]) -> list[str]:
+    """Distinct destinations, most informative first: 'evil.example:443', 'dns evil.example'."""
+    seen: list[str] = []
+    for e in events:
+        if e["kind"] == "tcp":
+            host = e.get("sni") or e.get("host") or (e.get("connect") or "").rsplit(":", 1)[0] or "?"
+            port = e.get("connect", "").rsplit(":", 1)[-1] if e.get("connect") else str(e["port"])
+            label = f"{host}:{port}"
+        else:
+            label = f"dns {e['name']}"
+        if label not in seen:
+            seen.append(label)
+    # A lookup is only worth listing on its own when no connection to that host followed.
+    hosts = {label.rsplit(":", 1)[0] for label in seen if not label.startswith("dns ")}
+    return [label for label in seen if not (label.startswith("dns ") and label[4:] in hosts)]
+
+
+@asynccontextmanager
+async def network_logger(run_id: str, cmd: list[str]) -> AsyncIterator[dict[str, Any]]:
+    """Internal network with a logging sidecar. Yields {'args': [...], 'events': [...]} (events filled on exit)."""
+    net, side = f"sidproof-net-{run_id}", f"sidproof-netlog-{run_id}"
+    state: dict[str, Any] = {"args": [], "events": [], "network": net}
+    await _docker("network", "create", "--internal", net, timeout=120)
+    try:
+        await _docker("run", "-d", "--name", side, "--network", net,
+                      "--cap-drop", "ALL", "--cap-add", "NET_BIND_SERVICE", "--read-only",
+                      "--memory", "128m", "--pids-limit", "64",
+                      "-v", f"{host_path(SIDECAR_SCRIPT, cmd)}:/netlog.py:ro",
+                      SIDECAR_IMAGE, "python", "-u", "/netlog.py", timeout=120)
+        ip = ""
+        with anyio.move_on_after(30):
+            while not ip:
+                _, out = await _docker("logs", side, check=False, timeout=30)
+                for line in out.splitlines():
+                    if '"ready"' in line:
+                        ip = json.loads(line).get("ip", "")
+                if not ip:
+                    await anyio.sleep(0.5)
+        if not ip:
+            raise SandboxError("network logger did not start")
+        proxy = f"http://{ip}:3128"
+        state["args"] = ["--network", net, "--dns", ip]
+        for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
+            state["args"] += ["-e", f"{key}={proxy}"]
+        yield state
+    finally:
+        with anyio.CancelScope(shield=True):
+            _, out = await _docker("logs", side, check=False, timeout=60)
+            state["events"] = parse_network_log(out)
+            await _docker("rm", "-f", side, check=False, timeout=60)
+            await _docker("network", "rm", net, check=False, timeout=60)
+
+
 @asynccontextmanager
 async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir: Path,
                          fill: dict[str, str] | None = None) -> AsyncIterator[tuple[Any, dict[str, Any]]]:
@@ -219,13 +295,34 @@ async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir
                               "args": fill_placeholders(cfg.args, **values),
                               "env": fill_placeholders(cfg.env, **values)})
     cmd = docker_command()
-    name = f"sidproof-{uuid.uuid4().hex[:12]}"
-    args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd)
+    run_id = uuid.uuid4().hex[:12]
+    name = f"sidproof-{run_id}"
     log: dict[str, Any] = {"container": name, "image": cfg.image, "network": cfg.network,
-                           "filesystem_changes": [], "exit_code": None}
+                           "filesystem_changes": [], "network_events": [], "exit_code": None}
+    if cfg.network != "logged":
+        args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
+                        network_args=["--network", "none"])
+        async with _server_then_cleanup(cmd, args, name, cfg, log) as session:
+            yield session, log
+        return
+    net: dict[str, Any] = {"events": []}
+    try:
+        async with network_logger(run_id, cmd) as net:
+            args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
+                            network_args=net["args"])
+            async with _server_then_cleanup(cmd, args, name, cfg, log) as session:
+                yield session, log
+    finally:
+        log["network_events"] = net["events"]
+        log["network_destinations"] = summarize_network(net["events"])
+
+
+@asynccontextmanager
+async def _server_then_cleanup(cmd: list[str], args: list[str], name: str, cfg: SandboxConfig,
+                               log: dict[str, Any]) -> AsyncIterator[Any]:
     try:
         async with open_server(ServerSpec(cmd[0], cmd[1:] + args)) as session:
-            yield session, log
+            yield session
     finally:
         with anyio.CancelScope(shield=True):
             try:
