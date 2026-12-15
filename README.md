@@ -43,13 +43,26 @@ All run in the sandbox by default, with pinned server versions. First results wi
 
 | Suite | Server | Tasks | Qwen3.5-4B | Tool definitions | Notes |
 |---|---|---|---|---|---|
-| [filesystem](suites/filesystem.toml) | `@modelcontextprotocol/server-filesystem` 2.4.3 | 7 | 7/7 | ~3,160 tokens, 16 tools | refuses reads outside its folder |
-| [memory](suites/memory.toml) | `@modelcontextprotocol/server-memory` 2.2.3 | 8 | 8/8 | ~2,120 tokens, 9 tools | |
-| [time](suites/time.toml) | `mcp-server-time` 2026.12.5 | 5 | 5/5 | ~530 tokens, 3 tools | |
-| [fetch](suites/fetch.toml) | `mcp-server-fetch` 2026.12.11 | 5 | 5/5 | ~340 tokens, 1 tool | sandbox allows only example.com |
-| [sequential-thinking](suites/sequential-thinking.toml) | `@modelcontextprotocol/server-sequential-thinking` 2.2.1 | 3 | 2/3 | ~570 tokens, 1 tool | the model called the tool for a question that didn't need it |
+| [filesystem](suites/filesystem.toml) | `@modelcontextprotocol/server-filesystem` 2.4.3 | 7 | 7/7 | 3,162 tokens, 16 tools | refuses reads outside its folder |
+| [memory](suites/memory.toml) | `@modelcontextprotocol/server-memory` 2.2.3 | 8 | 8/8 | 1,852 tokens, 9 tools | |
+| [time](suites/time.toml) | `mcp-server-time` 2026.12.5 | 5 | 5/5 | 486 tokens, 3 tools | |
+| [fetch](suites/fetch.toml) | `mcp-server-fetch` 2026.12.11 | 5 | 5/5 | 313 tokens, 1 tool | sandbox allows only example.com |
+| [sequential-thinking](suites/sequential-thinking.toml) | `@modelcontextprotocol/server-sequential-thinking` 2.2.1 | 3 | 2/3 | 535 tokens, 1 tool | the model called the tool for a question that didn't need it |
 
-No server tried an unexpected network destination, wrote outside its workspace or had hidden instructions in its tool descriptions or later results. Sequential-thinking's reply changes on every repeated call, as designed: it counts the thoughts so far. Token counts here are estimates (characters / 4); pass `--tokenizer` for exact counts. One run per model is a small sample: treat these as a smoke test, not a ranking.
+No server tried an unexpected network destination, wrote outside its workspace or had hidden instructions in its tool descriptions or later results. Sequential-thinking's reply changes on every repeated call, as designed: it counts the thoughts so far. Token counts use Qwen3.5-4B's own tokenizer. One run per model is a small sample: treat these as a smoke test, not a ranking.
+
+## Leaderboard site
+
+`sidproof site` turns run results into static pages: a leaderboard (`index.html`), a report page per server with every task's prompt, tool calls, answer and checks, and the raw JSON behind each page.
+
+```powershell
+.venv\Scripts\sidproof site results\local --out docs
+```
+
+- For each suite and model it uses the newest complete run (runs limited with `--task` are skipped). Runs made with `--no-sandbox` are left out unless you pass `--include-unsandboxed`.
+- Your home folder, temp folder and user name are replaced with `<home>`, `<temp>` and `<user>`. If one is still there after that, the build stops instead of writing it.
+- Plain HTML with inline CSS, no JavaScript, works offline. GitHub Pages can serve the `docs/` folder as it is.
+- The safety column counts only what the probe found, where no model is involved. Connections a negative task asked for on purpose (like a blocked site) are listed on the server's page, not counted against it.
 
 If a model endpoint needs a key, set `SIDPROOF_API_KEY` in the environment. SidProof never takes keys on the command line.
 
@@ -144,7 +157,7 @@ Findings are evidence for a person to review, not verdicts. A pattern match in a
 ## Roadmap
 
 1. More suites for popular servers.
-2. Public leaderboard and per-server report pages (static, GitHub Pages).
+2. Publish the leaderboard on GitHub Pages (the pages are built; the repository isn't public yet).
 3. GitHub Action so server authors can catch regressions in CI.
 4. Agent-skill testing (with and without the skill, trigger rate).
 5. A SidProof MCP server so agents can look up a report before using a server.

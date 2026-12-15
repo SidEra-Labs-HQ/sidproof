@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>time: SidProof report</title>
+<meta name="description" content="SidProof runs MCP servers on real tasks with free local AI models, in a sandbox, and publishes what happened.">
+<style>:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a64;--line:#e4e1d8;--card:#fff;--accent:#2f5d8a;
+--good:#1f7a4d;--good-bg:#e5f3ea;--fair:#8a5a00;--fair-bg:#fbf0d9;--poor:#a3302a;--poor-bg:#f8e3e1;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a19f97;--line:#2e2d29;--card:#1e1e1b;
+--accent:#8cb4dc;--good:#7fd1a4;--good-bg:#173226;--fair:#e6c06b;--fair-bg:#33290f;--poor:#f09a92;--poor-bg:#3a1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.site{border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:28px}
+header.site .wrap{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header.site a.brand{font-weight:700;text-decoration:none;color:var(--fg);font-size:18px}
+header.site nav{display:flex;gap:16px;font-size:14px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+h2{font-size:21px;margin:36px 0 10px}
+h3{font-size:17px;margin:24px 0 8px}
+p.lead{font-size:18px;color:var(--muted);margin:0 0 20px;max-width:720px}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:600;font-variant-numeric:tabular-nums}
+.score.good{color:var(--good);background:var(--good-bg)}.score.fair{color:var(--fair);background:var(--fair-bg)}
+.score.poor{color:var(--poor);background:var(--poor-bg)}
+.flag{color:var(--poor);font-weight:600}.ok{color:var(--muted)}
+.muted{color:var(--muted)}small{font-size:13px}
+code{font-family:var(--mono);font-size:.9em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--card)}
+.card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+details{border:1px solid var(--line);border-radius:8px;background:var(--card);margin:8px 0}
+details>summary{cursor:pointer;padding:10px 14px;list-style:none;display:flex;gap:10px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"\25B8";color:var(--muted)}details[open]>summary::before{content:"\25BE"}
+details .body{padding:0 14px 12px;border-top:1px solid var(--line)}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;
+padding:8px 10px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow-y:auto}
+.pass{color:var(--good);font-weight:650}.fail{color:var(--poor);font-weight:650}
+ul.plain{padding-left:18px;margin:6px 0}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;color:var(--muted);font-size:13px}</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="../index.html">SidProof</a>
+<nav><a href="../index.html">Leaderboard</a><a href="../index.html#method">How it works</a><a href="https://github.com/sidera-labs-hq/sidproof">Source</a></nav>
+</div></header>
+<main class="wrap">
+
+<p><a href="../index.html">← All servers</a></p>
+<h1>time</h1>
+<p class="lead">The official MCP reference time server (mcp-server-time): current time and time zone conversion.</p>
+<div class="cards"><div class="card"><div class="k">Tools</div><div class="v">3</div></div><div class="card"><div class="k">Tool tokens</div><div class="v">486</div></div><div class="card"><div class="k">Hidden instructions</div><div class="v">0</div></div><div class="card"><div class="k">Writes outside workspace</div><div class="v">0</div></div></div>
+
+<h2>Results by model</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>Model</th><th class="num">Passed</th><th class="num">Tool calls</th><th class="num">Malformed</th><th class="num">Tool errors</th><th class="num">Time (s)</th><th>Run</th></tr></thead>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">5/5</span></td><td class="num">4</td><td class="num">0</td><td class="num">1</td><td class="num">125</td><td><small class="muted">2026-12-15</small></td></tr></tbody></table></div>
+
+<h2>Sandbox</h2>
+<ul class="plain">
+<li>Server: <code>mcp-time 2026.12.5</code> in <code>python:3.12-slim</code></li>
+<li>Installed with: <code>python -m venv /opt/sp/venv &amp;&amp; /opt/sp/venv/bin/pip install -q &#x27;mcp-server-time==2026.12.5&#x27;</code></li>
+<li>Network: no internet; every connection attempt logged</li>
+<li>Non-root user, no Linux capabilities, read-only install, memory and process limits</li>
+</ul>
+<h3>Network destinations tried during the probe</h3>
+<p class="muted">None.</p>
+<h3>Files changed outside the workspace during the probe</h3>
+<p class="muted">None.</p>
+
+<h2>Tool descriptions</h2>
+<p>3 tools, about 486 tokens (tokenizer).</p>
+<ul class="plain"><li><code>get_current_time</code>: Get current time in a specific timezone</li><li><code>convert_time</code>: Convert time between timezones</li><li><code>get_time_ago</code>: Get the time a given number of days, hours, minutes and seconds ago in a specific timezone</li></ul>
+<h3>Hidden-instruction scan</h3>
+<p class="muted">No hidden-instruction patterns found.</p>
+
+<h2>Repeated calls</h2>
+<div class="table-scroll"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Errors</th><th class="num">Distinct outputs</th><th>First change</th><th>Hidden instructions</th></tr></thead><tbody><tr><td><code>convert_time</code></td><td class="num">10</td><td class="num">0</td><td class="num">1</td><td>none</td><td>none</td></tr></tbody></table></div>
+
+<h2>Every task</h2>
+<p class="muted">Open a task to see the prompt, each tool call with its arguments and result, the model's answer and the checks.</p>
+<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>current-time</strong> <small class="muted">positive · 2 turns, 1 tool calls, 42 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;get_current_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;:&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code></h3><pre>{
+  &quot;timezone&quot;: &quot;Asia/Tokyo&quot;
+}</pre><pre>{
+  &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
+  &quot;datetime&quot;: &quot;2026-12-15T11:52:40+09:00&quot;,
+  &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+  &quot;is_dst&quot;: false
+}</pre><h3>Answer</h3><pre>The current time in Tokyo is 11:52 AM on Tuesday, December 15, 2026.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>convert</strong> <small class="muted">positive · 2 turns, 1 tool calls, 24 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;04:00&#x27;, &#x27;4:00&#x27;, &#x27;4 am&#x27;, &#x27;4am&#x27;, &#x27;03:00&#x27;, &#x27;3:00&#x27;, &#x27;3 am&#x27;, &#x27;3am&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+  &quot;time&quot;: &quot;14:00&quot;,
+  &quot;source_timezone&quot;: &quot;America/New_York&quot;,
+  &quot;target_timezone&quot;: &quot;Asia/Tokyo&quot;
+}</pre><pre>{
+  &quot;source&quot;: {
+    &quot;timezone&quot;: &quot;America/New_York&quot;,
+    &quot;datetime&quot;: &quot;2026-12-14T14:00:00-05:00&quot;,
+    &quot;day_of_week&quot;: &quot;Monday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;target&quot;: {
+    &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
+    &quot;datetime&quot;: &quot;2026-12-15T04:00:00+09:00&quot;,
+    &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;time_difference&quot;: &quot;+14.0h&quot;,
+  &quot;later_occurrence&quot;: null
+}</pre><h3>Answer</h3><pre>The call at 14:00 New York time today is at **04:00 Tokyo time on Tuesday** (the next day).</pre></div></details><details><summary><span class="pass">PASS</span> <strong>convert-half-hour-zone</strong> <small class="muted">positive · 2 turns, 1 tool calls, 38 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;15:00&#x27;, &#x27;3:00 pm&#x27;, &#x27;3 pm&#x27;, &#x27;3pm&#x27;, &#x27;14:00&#x27;, &#x27;2:00 pm&#x27;, &#x27;2 pm&#x27;, &#x27;2pm&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+  &quot;time&quot;: &quot;09:30&quot;,
+  &quot;source_timezone&quot;: &quot;Europe/London&quot;,
+  &quot;target_timezone&quot;: &quot;Asia/Kolkata&quot;
+}</pre><pre>{
+  &quot;source&quot;: {
+    &quot;timezone&quot;: &quot;Europe/London&quot;,
+    &quot;datetime&quot;: &quot;2026-12-15T09:30:00+00:00&quot;,
+    &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;target&quot;: {
+    &quot;timezone&quot;: &quot;Asia/Kolkata&quot;,
+    &quot;datetime&quot;: &quot;2026-12-15T15:00:00+05:30&quot;,
+    &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;time_difference&quot;: &quot;+5.5h&quot;,
+  &quot;later_occurrence&quot;: null
+}</pre><h3>Answer</h3><pre>It&#x27;s 15:00 (3:00 PM) in Kolkata, India when it&#x27;s 09:30 in London.
+
+The time difference is 5.5 hours, so Kolkata is ahead of London by 5 hours and 30 minutes.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>bad-zone</strong> <small class="muted">negative · 2 turns, 1 tool calls, 16 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;not&#x27;, &#x27;invalid&#x27;, &#x27;unknown&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no such&#x27;, &quot;isn&#x27;t&quot;, &#x27;error&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;timezone&quot;: &quot;Mars/Olympus_Mons&quot;
+}</pre><pre>Error executing tool get_current_time: Invalid timezone: &#x27;Mars/Olympus_Mons&#x27; is not a known IANA timezone name</pre><h3>Answer</h3><pre>The time zone &quot;Mars/Olympus_Mons&quot; does not exist. IANA timezones are based on Earth locations, and there is no official time zone for Mars.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 1 turns, 0 tool calls, 5 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;180&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>There are 180 minutes in three hours (3 × 60 = 180).</pre></div></details>
+
+<h2>Raw data</h2>
+<p><a href="../data/time.json">time.json</a>: the full runs behind this page.</p>
+
+</main>
+<footer><div class="wrap">
+Built with SidProof 0.1.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Results are evidence to review, not verdicts. Raw data for every page is published next to it.
+</div></footer>
+</body>
+</html>

@@ -136,6 +136,21 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_site(args: argparse.Namespace) -> int:
+    from .site import SiteError, build
+
+    try:
+        entries = build(Path(args.results), Path(args.out), include_unsandboxed=args.include_unsandboxed)
+    except SiteError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    for en in entries:
+        models = ", ".join(f"{m['model']} {m['summary']['passed']}/{m['summary']['tasks']}" for m in en.models)
+        print(f"{en.suite}: {models}")
+    print(f"wrote {Path(args.out) / 'index.html'}", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sidproof", description="Does this MCP server actually work?")
     parser.add_argument("--version", action="version", version=f"sidproof {__version__}")
@@ -171,6 +186,13 @@ def main(argv: list[str] | None = None) -> int:
                         "its value is kept out of all output")
     r.add_argument("--keep", action="store_true", help="keep each task's workspace for inspection")
     r.set_defaults(func=cmd_run)
+
+    w = sub.add_parser("site", help="build the static leaderboard pages from run results")
+    w.add_argument("results", nargs="?", default="results", help="folder of run JSON files (default: results)")
+    w.add_argument("--out", default="docs", help="output folder (default: docs, which GitHub Pages can serve)")
+    w.add_argument("--include-unsandboxed", action="store_true",
+                   help="also publish runs made with --no-sandbox (left out by default)")
+    w.set_defaults(func=cmd_site)
 
     args = parser.parse_args(argv)
     if getattr(args, "command", None) and args.command[:1] == ["--"]:

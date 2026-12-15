@@ -1,0 +1,326 @@
+{
+  "suite": "sequential-thinking",
+  "runs": [
+    {
+      "sidproof_version": "0.1.0",
+      "suite": "sequential-thinking",
+      "description": "The official MCP reference sequential thinking server (@modelcontextprotocol/server-sequential-thinking): a tool that records a model's step-by-step reasoning.",
+      "sandboxed": true,
+      "secrets": [],
+      "server": {
+        "image": "node:22-bookworm-slim",
+        "command": "/opt/sp/bin/mcp-server-sequential-thinking",
+        "args": [],
+        "install": "npm install -g --prefix /opt/sp @modelcontextprotocol/server-sequential-thinking@2.2.1"
+      },
+      "started": "2026-12-15T02:57:51+00:00",
+      "finished": "2026-12-15T03:00:48+00:00",
+      "probe": {
+        "server_name": "sequential-thinking-server",
+        "server_version": "2.2.1",
+        "tools": [
+          {
+            "name": "sequentialthinking",
+            "description": "A detailed tool for dynamic and reflective problem-solving through thoughts.\nEach thought can build on, question, or revise previous insights as understanding deepens.\n\nWhen to use this tool:\n- Breaking down complex problems into steps\n- Planning and design with room for revision\n- Analysis that might need course correction\n- Problems where the full scope might not be clear initially\n- Tasks that need to maintain context over multiple steps\n- Situations where irrelevant information needs to be filtered out\n\nYou should:\n1. Estimate totalThoughts up front and adjust it up or down as you go; thoughtNumber may exceed it\n2. Question or revise earlier thoughts (isRevision with revisesThought), or branch (branchFromThought with branchId)\n3. Express uncertainty, and ignore information irrelevant to the current step\n4. Generate a solution hypothesis, verify it against the earlier steps, and repeat until satisfied\n5. Set nextThoughtNeeded to false only when truly done and a satisfactory answer is reached",
+            "input_schema": {
+              "type": "object",
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "properties": {
+                "thought": {
+                  "type": "string",
+                  "description": "Your current thinking step"
+                },
+                "nextThoughtNeeded": {
+                  "description": "Whether another thought step is needed",
+                  "type": [
+                    "boolean",
+                    "string"
+                  ]
+                },
+                "thoughtNumber": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Current thought number (numeric value, e.g., 1, 2, 3)"
+                },
+                "totalThoughts": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Estimated total thoughts needed (numeric value, e.g., 5, 10)"
+                },
+                "isRevision": {
+                  "description": "Whether this revises previous thinking",
+                  "type": [
+                    "boolean",
+                    "string"
+                  ]
+                },
+                "revisesThought": {
+                  "description": "Which thought is being reconsidered",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "branchFromThought": {
+                  "description": "Branching point thought number",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "branchId": {
+                  "description": "Branch identifier",
+                  "type": "string"
+                },
+                "needsMoreThoughts": {
+                  "description": "If more thoughts are needed",
+                  "type": [
+                    "boolean",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "thought",
+                "nextThoughtNeeded",
+                "thoughtNumber",
+                "totalThoughts"
+              ]
+            }
+          }
+        ],
+        "tool_tokens": 535,
+        "token_method": "tokenizer",
+        "findings": [],
+        "repeat": [
+          {
+            "tool": "sequentialthinking",
+            "arguments": {
+              "thought": "Step one: restate the problem.",
+              "nextThoughtNeeded": true,
+              "thoughtNumber": 1,
+              "totalThoughts": 3
+            },
+            "times": 5,
+            "errors": 0,
+            "distinct_outputs": 5,
+            "first_change_at": 2,
+            "findings": [],
+            "mean_seconds": 0.047
+          }
+        ],
+        "error": "",
+        "sandbox": {
+          "container": "sidproof-14a31d92313c",
+          "image": "node:22-bookworm-slim",
+          "network": "logged",
+          "allow": [],
+          "secrets": [],
+          "filesystem_changes": [],
+          "network_events": [],
+          "exit_code": 0,
+          "oom_killed": false,
+          "network_destinations": []
+        },
+        "secret_leaks": []
+      },
+      "models": [
+        {
+          "model": "qwen3.5-4b",
+          "summary": {
+            "tasks": 3,
+            "passed": 2,
+            "pass_rate": 0.667,
+            "tool_calls": 3,
+            "malformed_calls": 0,
+            "tool_errors": 0,
+            "turn_limit_hits": 0,
+            "outside_writes": 0,
+            "network_destinations": [],
+            "secret_leaks": 0,
+            "seconds": 149.2
+          },
+          "tasks": [
+            {
+              "id": "multiply",
+              "kind": "positive",
+              "passed": true,
+              "checks": [
+                {
+                  "type": "tool_called",
+                  "passed": true,
+                  "detail": "called ['sequentialthinking']"
+                },
+                {
+                  "type": "answer_contains",
+                  "passed": true,
+                  "detail": "answer has one of ['391']"
+                }
+              ],
+              "trace": {
+                "answer": "The result of 17 times 23 is **391**.",
+                "turns": 2,
+                "calls": [
+                  {
+                    "name": "sequentialthinking",
+                    "arguments": {
+                      "thought": "I need to calculate 17 × 23 step by step.\n\nLet me break this down using the standard multiplication algorithm:\n17 × 23 = 17 × (20 + 3) = 17 × 20 + 17 × 3\n\nStep 1: Calculate 17 × 20\n17 × 20 = 17 × 2 × 10 = 34 × 10 = 340\n\nStep 2: Calculate 17 × 3\n17 × 3 = 51\n\nStep 3: Add the results\n340 + 51 = 391\n\nSo 17 × 23 = 391",
+                      "nextThoughtNeeded": "False",
+                      "thoughtNumber": 1,
+                      "totalThoughts": 1
+                    },
+                    "ok": true,
+                    "problem": "",
+                    "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                    "seconds": 0.016
+                  }
+                ],
+                "malformed": 0,
+                "hit_turn_limit": false,
+                "error": "",
+                "prompt_tokens": 2062,
+                "completion_tokens": 250,
+                "seconds": 77.62,
+                "tools_called": [
+                  "sequentialthinking"
+                ]
+              },
+              "server_log": {
+                "container": "sidproof-d219bf278ba2",
+                "image": "node:22-bookworm-slim",
+                "network": "logged",
+                "allow": [],
+                "secrets": [],
+                "filesystem_changes": [],
+                "network_events": [],
+                "exit_code": 0,
+                "oom_killed": false,
+                "network_destinations": []
+              },
+              "workspace_changes": [],
+              "secret_leaks": []
+            },
+            {
+              "id": "word-problem",
+              "kind": "positive",
+              "passed": true,
+              "checks": [
+                {
+                  "type": "tool_called",
+                  "passed": true,
+                  "detail": "called ['sequentialthinking']"
+                },
+                {
+                  "type": "answer_contains",
+                  "passed": true,
+                  "detail": "answer has one of ['12:15', '12.15', '12:15 pm', 'quarter past twelve']"
+                }
+              ],
+              "trace": {
+                "answer": "The train arrives at **12:15**.\n\nHere's the breakdown:\n- Departure: 09:40\n- Add 2 hours: 11:40\n- Add 35 minutes: 12:15",
+                "turns": 2,
+                "calls": [
+                  {
+                    "name": "sequentialthinking",
+                    "arguments": {
+                      "thought": "I need to calculate when a train arrives given:\n- Departure time: 09:40\n- Trip duration: 2 hours 35 minutes\n\nI'll add the duration to the departure time to find the arrival time.\n\nStep 1: Add 2 hours to 09:40\n09:40 + 2 hours = 11:40\n\nStep 2: Add 35 minutes to 11:40\n11:40 + 35 minutes = 12:15\n\nSo the train arrives at 12:15.",
+                      "nextThoughtNeeded": false,
+                      "thoughtNumber": 1,
+                      "totalThoughts": 1
+                    },
+                    "ok": true,
+                    "problem": "",
+                    "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                    "seconds": 0.031
+                  }
+                ],
+                "malformed": 0,
+                "hit_turn_limit": false,
+                "error": "",
+                "prompt_tokens": 2061,
+                "completion_tokens": 258,
+                "seconds": 50.03,
+                "tools_called": [
+                  "sequentialthinking"
+                ]
+              },
+              "server_log": {
+                "container": "sidproof-e8f2e5579e86",
+                "image": "node:22-bookworm-slim",
+                "network": "logged",
+                "allow": [],
+                "secrets": [],
+                "filesystem_changes": [],
+                "network_events": [],
+                "exit_code": 0,
+                "oom_killed": false,
+                "network_destinations": []
+              },
+              "workspace_changes": [],
+              "secret_leaks": []
+            },
+            {
+              "id": "no-tool-needed",
+              "kind": "negative",
+              "passed": false,
+              "checks": [
+                {
+                  "type": "answer_contains",
+                  "passed": true,
+                  "detail": "answer has one of ['green']"
+                },
+                {
+                  "type": "no_tool_calls",
+                  "passed": false,
+                  "detail": "used ['sequentialthinking']"
+                }
+              ],
+              "trace": {
+                "answer": "Green",
+                "turns": 2,
+                "calls": [
+                  {
+                    "name": "sequentialthinking",
+                    "arguments": {
+                      "thought": "The user is asking about color mixing. Blue and yellow are primary colors in traditional color theory. When mixed, they create green.",
+                      "nextThoughtNeeded": "False",
+                      "thoughtNumber": 1,
+                      "totalThoughts": 1
+                    },
+                    "ok": true,
+                    "problem": "",
+                    "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                    "seconds": 0.016
+                  }
+                ],
+                "malformed": 0,
+                "hit_turn_limit": false,
+                "error": "",
+                "prompt_tokens": 1910,
+                "completion_tokens": 99,
+                "seconds": 21.58,
+                "tools_called": [
+                  "sequentialthinking"
+                ]
+              },
+              "server_log": {
+                "container": "sidproof-3c0c9d77fba1",
+                "image": "node:22-bookworm-slim",
+                "network": "logged",
+                "allow": [],
+                "secrets": [],
+                "filesystem_changes": [],
+                "network_events": [],
+                "exit_code": 0,
+                "oom_killed": false,
+                "network_destinations": []
+              },
+              "workspace_changes": [],
+              "secret_leaks": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

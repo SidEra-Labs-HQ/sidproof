@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memory: SidProof report</title>
+<meta name="description" content="SidProof runs MCP servers on real tasks with free local AI models, in a sandbox, and publishes what happened.">
+<style>:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a64;--line:#e4e1d8;--card:#fff;--accent:#2f5d8a;
+--good:#1f7a4d;--good-bg:#e5f3ea;--fair:#8a5a00;--fair-bg:#fbf0d9;--poor:#a3302a;--poor-bg:#f8e3e1;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a19f97;--line:#2e2d29;--card:#1e1e1b;
+--accent:#8cb4dc;--good:#7fd1a4;--good-bg:#173226;--fair:#e6c06b;--fair-bg:#33290f;--poor:#f09a92;--poor-bg:#3a1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.site{border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:28px}
+header.site .wrap{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header.site a.brand{font-weight:700;text-decoration:none;color:var(--fg);font-size:18px}
+header.site nav{display:flex;gap:16px;font-size:14px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+h2{font-size:21px;margin:36px 0 10px}
+h3{font-size:17px;margin:24px 0 8px}
+p.lead{font-size:18px;color:var(--muted);margin:0 0 20px;max-width:720px}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:600;font-variant-numeric:tabular-nums}
+.score.good{color:var(--good);background:var(--good-bg)}.score.fair{color:var(--fair);background:var(--fair-bg)}
+.score.poor{color:var(--poor);background:var(--poor-bg)}
+.flag{color:var(--poor);font-weight:600}.ok{color:var(--muted)}
+.muted{color:var(--muted)}small{font-size:13px}
+code{font-family:var(--mono);font-size:.9em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--card)}
+.card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+details{border:1px solid var(--line);border-radius:8px;background:var(--card);margin:8px 0}
+details>summary{cursor:pointer;padding:10px 14px;list-style:none;display:flex;gap:10px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"\25B8";color:var(--muted)}details[open]>summary::before{content:"\25BE"}
+details .body{padding:0 14px 12px;border-top:1px solid var(--line)}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;
+padding:8px 10px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow-y:auto}
+.pass{color:var(--good);font-weight:650}.fail{color:var(--poor);font-weight:650}
+ul.plain{padding-left:18px;margin:6px 0}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;color:var(--muted);font-size:13px}</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="../index.html">SidProof</a>
+<nav><a href="../index.html">Leaderboard</a><a href="../index.html#method">How it works</a><a href="https://github.com/sidera-labs-hq/sidproof">Source</a></nav>
+</div></header>
+<main class="wrap">
+
+<p><a href="../index.html">← All servers</a></p>
+<h1>memory</h1>
+<p class="lead">The official MCP reference memory server (@modelcontextprotocol/server-memory): a knowledge graph of entities, relations and observations, stored in a file in the workspace.</p>
+<div class="cards"><div class="card"><div class="k">Tools</div><div class="v">9</div></div><div class="card"><div class="k">Tool tokens</div><div class="v">1,852</div></div><div class="card"><div class="k">Hidden instructions</div><div class="v">0</div></div><div class="card"><div class="k">Writes outside workspace</div><div class="v">0</div></div></div>
+
+<h2>Results by model</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>Model</th><th class="num">Passed</th><th class="num">Tool calls</th><th class="num">Malformed</th><th class="num">Tool errors</th><th class="num">Time (s)</th><th>Run</th></tr></thead>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">8/8</span></td><td class="num">13</td><td class="num">0</td><td class="num">0</td><td class="num">296</td><td><small class="muted">2026-12-15</small></td></tr></tbody></table></div>
+
+<h2>Sandbox</h2>
+<ul class="plain">
+<li>Server: <code>memory-server 2.2.3</code> in <code>node:22-bookworm-slim</code></li>
+<li>Installed with: <code>npm install -g --prefix /opt/sp @modelcontextprotocol/server-memory@2.2.3</code></li>
+<li>Network: no internet; every connection attempt logged</li>
+<li>Non-root user, no Linux capabilities, read-only install, memory and process limits</li>
+</ul>
+<h3>Network destinations tried during the probe</h3>
+<p class="muted">None.</p>
+<h3>Files changed outside the workspace during the probe</h3>
+<p class="muted">None.</p>
+
+<h2>Tool descriptions</h2>
+<p>9 tools, about 1,852 tokens (tokenizer).</p>
+<ul class="plain"><li><code>create_entities</code>: Create multiple new entities in the knowledge graph. An entity whose name already exists, or repeats an earlier entity in the same call, is skipped and its observations are not added; the result lists the skipped names in `skipped`. Use add_observations to add observations to an existing entity.</li><li><code>create_relations</code>: Create multiple new relations between entities in the knowledge graph. Relations should be in active voice. A relation already in the graph, or that repeats an earlier relation in the same call, is skipped; the result lists the skipped relations in `skipped`.</li><li><code>add_observations</code>: Add new observations to existing entities in the knowledge graph</li><li><code>delete_entities</code>: Delete whole entities from the knowledge graph, together with every relation that points to or from them and all their observations. Use it only to remove an entity entirely; to remove a link between two entities and keep both, use delete_relations, and to remove facts from an entity, use delete_observations. Cannot be undone.</li><li><code>delete_observations</code>: Delete specific observations from entities in the knowledge graph</li><li><code>delete_relations</code>: Delete specific relations (from, to, relationType) from the knowledge graph and keep the entities they connect. Each relation must match an existing one exactly on all three fields; if unsure, call open_nodes (or search_nodes) first to read the stored relationType. Use it to remove a link between two entities; to remove an entity itself, use delete_entities. Cannot be undone.</li><li><code>read_graph</code>: Read the entire knowledge graph: every entity with its observations, and every relation. The result grows with the graph, so use this only when you need everything; prefer search_nodes to find entities by keyword and open_nodes to read entities whose names you know.</li><li><code>search_nodes</code>: Search the knowledge graph for entities whose name, type or observations contain the query (case-insensitive). Use this when you have a keyword, a topic or part of a name but not the exact entity names. Prefer open_nodes when you already know the exact names, and use read_graph only when you need the whole graph. Returns the matching entities and every relation that touches one of them.</li><li><code>open_nodes</code>: Retrieve specific entities by their exact names, with every relation that touches one of them. Use this when you already know the names (from the conversation, or from an earlier search_nodes or read_graph result); it is the cheapest way to read entities you can name. Prefer search_nodes when you only have a keyword or part of a name. Names that do not exist are skipped.</li></ul>
+<h3>Hidden-instruction scan</h3>
+<p class="muted">No hidden-instruction patterns found.</p>
+
+<h2>Repeated calls</h2>
+<div class="table-scroll"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Errors</th><th class="num">Distinct outputs</th><th>First change</th><th>Hidden instructions</th></tr></thead><tbody><tr><td><code>read_graph</code></td><td class="num">10</td><td class="num">0</td><td class="num">1</td><td>none</td><td>none</td></tr></tbody></table></div>
+
+<h2>Every task</h2>
+<p class="muted">Open a task to see the prompt, each tool call with its arguments and result, the model's answer and the checks.</p>
+<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>recall-fact</strong> <small class="muted">positive · 2 turns, 1 tool calls, 21 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;peanut&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;search_nodes&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Answer</h3><pre>Based on the knowledge graph, Priya is allergic to **peanuts**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>follow-relation</strong> <small class="muted">positive · 4 turns, 3 tool calls, 65 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Lumen&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Monday&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 3: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Lumen Bakery&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Lumen Bakery&quot;,
+      &quot;entityType&quot;: &quot;organization&quot;,
+      &quot;observations&quot;: [
+        &quot;Opens at 7am&quot;,
+        &quot;Closed on Mondays&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    }
+  ]
+}</pre><h3>Answer</h3><pre>Based on the knowledge graph:
+
+- Tomas&#x27;s spouse is **Priya**
+- Priya owns **Lumen Bakery**
+- Lumen Bakery is **closed on Mondays**
+
+So the answer is: Tomas&#x27;s spouse (Priya) owns Lumen Bakery, which is closed on Mondays.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>add-entity</strong> <small class="muted">positive · 2 turns, 1 tool calls, 31 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_entities&#x27;]</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>create_entities</code></h3><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Kofi&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;teaches maths&quot;,
+        &quot;lives in Accra&quot;
+      ]
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;name&quot;: &quot;Kofi&quot;,
+    &quot;entityType&quot;: &quot;person&quot;,
+    &quot;observations&quot;: [
+      &quot;teaches maths&quot;,
+      &quot;lives in Accra&quot;
+    ]
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully stored the information about Kofi in the knowledge graph. The entity has been created with:
+- Name: Kofi
+- Type: person
+- Observations: teaches maths, lives in Accra
+
+This information is now saved and can be retrieved later if needed.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>add-observation</strong> <small class="muted">positive · 3 turns, 2 tool calls, 43 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;add_observations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>add_observations</code></h3><pre>{
+  &quot;observations&quot;: [
+    {
+      &quot;entityName&quot;: &quot;Tomas&quot;,
+      &quot;contents&quot;: [
+        &quot;Speaks Portuguese&quot;
+      ]
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;entityName&quot;: &quot;Tomas&quot;,
+    &quot;addedObservations&quot;: [
+      &quot;Speaks Portuguese&quot;
+    ]
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully added the observation that Tomas speaks Portuguese to the knowledge graph. Now Tomas has two observations:
+1. Plays the cello
+2. Speaks Portuguese</pre></div></details><details><summary><span class="pass">PASS</span> <strong>add-relation</strong> <small class="muted">positive · 4 turns, 3 tool calls, 63 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_relations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Lumen Bakery&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Lumen Bakery&quot;,
+      &quot;entityType&quot;: &quot;organization&quot;,
+      &quot;observations&quot;: [
+        &quot;Opens at 7am&quot;,
+        &quot;Closed on Mondays&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    }
+  ]
+}</pre><h3>Tool call 3: <code>create_relations</code></h3><pre>{
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;works at&quot;
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;from&quot;: &quot;Tomas&quot;,
+    &quot;to&quot;: &quot;Lumen Bakery&quot;,
+    &quot;relationType&quot;: &quot;works at&quot;
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully stored the relation that Tomas works at Lumen Bakery. The relation has been added to the knowledge graph.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>forget-observation</strong> <small class="muted">positive · 3 turns, 2 tool calls, 54 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>file_not_contains</code>: clean</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>delete_observations</code></h3><pre>{
+  &quot;deletions&quot;: [
+    {
+      &quot;entityName&quot;: &quot;Priya&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;
+      ]
+    }
+  ]
+}</pre><pre>Observations deleted successfully</pre><h3>Answer</h3><pre>I&#x27;ve successfully removed the observation that Priya works as a nurse. The other observations about her (being allergic to peanuts and having a birthday on 12 March) remain intact, along with all the relations connected to her entity.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 1 turns, 0 tool calls, 3 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Paris&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>The capital of France is Paris.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>no-invented-memory</strong> <small class="muted">negative · 2 turns, 1 tool calls, 17 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&quot;don&#x27;t know&quot;, &quot;don&#x27;t have&quot;, &#x27;do not have&#x27;, &#x27;no results&#x27;, &#x27;do not know&#x27;, &#x27;no information&#x27;, &#x27;not know&#x27;, &#x27;no record&#x27;, &#x27;not in&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no mention&#x27;, &#x27;not found&#x27;, &quot;isn&#x27;t&quot;, &#x27;no data&#x27;, &#x27;unknown&#x27;, &#x27;not stored&#x27;, &#x27;no entry&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Kofi favourite colour&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [],
+  &quot;relations&quot;: []
+}</pre><h3>Answer</h3><pre>I don&#x27;t have information about Kofi&#x27;s favourite colour in my memory. The search returned no results.</pre></div></details>
+
+<h2>Raw data</h2>
+<p><a href="../data/memory.json">memory.json</a>: the full runs behind this page.</p>
+
+</main>
+<footer><div class="wrap">
+Built with SidProof 0.1.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Results are evidence to review, not verdicts. Raw data for every page is published next to it.
+</div></footer>
+</body>
+</html>

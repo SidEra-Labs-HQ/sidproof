@@ -68,6 +68,7 @@ async def run_task(suite: Suite, task: Task, chat: Any, *, sandboxed: bool = Fal
     try:
         async with connect(suite, workspace, sandboxed, secrets) as (session, log, server_ws):
             prompt = task.prompt.replace("{workspace}", server_ws)
+            out["prompt"] = prompt
             listed = await session.list_tools()
             tools = [tool_to_openai(t) for t in listed.tools]
             trace = await run_agent(chat, session, tools, prompt, max_turns=task.max_turns)
