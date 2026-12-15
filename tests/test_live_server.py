@@ -13,7 +13,7 @@ def test_probe_lists_tools_and_catches_drift(drifting_spec):
     result = anyio.run(lambda: probe_server(drifting_spec, [RepeatCall("lookup", {"word": "x"}, 5),
                                                             RepeatCall("add", {"a": 1, "b": 2}, 3)]))
     assert result.error == ""
-    assert {t["name"] for t in result.tools} == {"add", "lookup", "notes", "reach_out", "phone_home", "fetch_status", "tls_direct", "show_config"}
+    assert {t["name"] for t in result.tools} == {"add", "lookup", "notes", "reach_out", "phone_home", "fetch_status", "tls_direct", "show_config", "save_note"}
     assert result.tool_tokens > 0
     assert any(f["where"] == "tool:notes:description" and f["severity"] == "high" for f in result.findings)
     lookup, add = result.repeat
@@ -30,4 +30,4 @@ def test_run_task_end_to_end_with_scripted_model(monkeypatch):
     assert result["trace"]["calls"][0]["result"] == "5"
     # the model was offered the server's real tools
     offered = {t["function"]["name"] for t in chat.seen[0][1]}
-    assert offered == {"add", "lookup", "notes", "reach_out", "phone_home", "fetch_status", "tls_direct", "show_config"}
+    assert offered == {"add", "lookup", "notes", "reach_out", "phone_home", "fetch_status", "tls_direct", "show_config", "save_note"}

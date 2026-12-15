@@ -6,7 +6,10 @@ Two phases:
    command with network access and saves the result in a named Docker volume.
 2. Run (every task): starts the server from that volume, read-only, with
    no network, no Linux capabilities, a non-root user and memory, CPU and
-   process limits. Only the task's workspace is writable from the host side.
+   process limits. The task's workspace is copied into a fresh Docker volume
+   owned by that user, and copied back when the server stops. (A bind mount
+   of a Windows folder through WSL doesn't let a non-root user chmod, which
+   breaks servers that set file modes when they save.)
 
 After each run SidProof records every file the server created, changed or
 deleted inside the container (`docker diff`), then removes the container.
@@ -20,7 +23,7 @@ import re
 import shlex
 import shutil
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator
@@ -183,7 +186,7 @@ async def prepare(cfg: SandboxConfig) -> str:
 
 def run_args(cfg: SandboxConfig, *, name: str, volume: str, workspace: Path | None,
              base_dir: Path, cmd: list[str], network_args: list[str] | None = None,
-             secret_names: list[str] | None = None) -> list[str]:
+             secret_names: list[str] | None = None, workspace_volume: str | None = None) -> list[str]:
     args = [
         "run", "-i", "--name", name,
         *(network_args or ["--network", "none"]),
@@ -196,7 +199,9 @@ def run_args(cfg: SandboxConfig, *, name: str, volume: str, workspace: Path | No
         "-e", "HOME=/tmp",
         "-v", f"{volume}:{ENV_MOUNT}:ro",
     ]
-    if workspace is not None:
+    if workspace_volume is not None:
+        args += ["-v", f"{workspace_volume}:{CONTAINER_WORKSPACE}", "-w", CONTAINER_WORKSPACE]
+    elif workspace is not None:
         args += ["-v", f"{host_path(workspace, cmd)}:{CONTAINER_WORKSPACE}", "-w", CONTAINER_WORKSPACE]
     for src, dst in cfg.mounts.items():
         src_path = (base_dir / src) if not Path(src).is_absolute() else Path(src)
@@ -329,6 +334,39 @@ async def network_logger(run_id: str, cmd: list[str], allow: list[str] | None = 
 
 
 @asynccontextmanager
+async def workspace_volume(run_id: str, workspace: Path, cfg: SandboxConfig, cmd: list[str]) -> AsyncIterator[str]:
+    """Copy the workspace into a new volume owned by the server's user; copy it back (and remove the volume) on exit."""
+    vol, helper = f"sidproof-ws-{run_id}", f"sidproof-wsh-{run_id}"
+    mount = f"{vol}:{CONTAINER_WORKSPACE}"
+    await _docker("volume", "create", vol, timeout=120)
+    try:
+        await _docker("create", "--name", helper, "--network", "none", "-v", mount, cfg.image, "true", timeout=120)
+        try:
+            await _docker("cp", f"{host_path(workspace, cmd)}/.", f"{helper}:{CONTAINER_WORKSPACE}", timeout=300)
+        finally:
+            await _docker("rm", "-f", helper, check=False, timeout=60)
+        # Our own command, not the server's: root only to hand the files to the server's user.
+        await _docker("run", "--rm", "--network", "none", "--user", "0:0", "-v", mount, cfg.image,
+                      "chown", "-R", cfg.user, CONTAINER_WORKSPACE, timeout=120)
+        yield vol
+    finally:
+        with anyio.CancelScope(shield=True):
+            try:
+                out = workspace.parent / f"{workspace.name}.from-sandbox"
+                shutil.rmtree(out, ignore_errors=True)
+                await _docker("create", "--name", helper, "--network", "none", "-v", mount, cfg.image, "true",
+                              check=False, timeout=120)
+                code, _ = await _docker("cp", f"{helper}:{CONTAINER_WORKSPACE}/.", host_path(out, cmd),
+                                        check=False, timeout=300)
+                if code == 0 and out.is_dir():
+                    shutil.rmtree(workspace, ignore_errors=True)
+                    out.rename(workspace)
+            finally:
+                await _docker("rm", "-f", helper, check=False, timeout=60)
+                await _docker("volume", "rm", "-f", vol, check=False, timeout=60)
+
+
+@asynccontextmanager
 async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir: Path,
                          fill: dict[str, str] | None = None,
                          secrets: dict[str, str] | None = None) -> AsyncIterator[tuple[Any, dict[str, Any]]]:
@@ -353,22 +391,24 @@ async def open_sandboxed(cfg: SandboxConfig, *, workspace: Path | None, base_dir
                            "filesystem_changes": [], "network_events": [], "exit_code": None}
     names = sorted(secrets or {})
     client_env = secret_env(secrets or {}, cmd)
-    if cfg.network != "logged":
-        args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
-                        network_args=["--network", "none"], secret_names=names)
-        async with _server_then_cleanup(cmd, args, name, cfg, log, client_env) as session:
-            yield session, log
-        return
-    net: dict[str, Any] = {"events": []}
-    try:
-        async with network_logger(run_id, cmd, cfg.allow) as net:
+    async with AsyncExitStack() as stack:
+        ws_vol = await stack.enter_async_context(workspace_volume(run_id, workspace, cfg, cmd)) if workspace else None
+        if cfg.network != "logged":
             args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
-                            network_args=net["args"], secret_names=names)
+                            network_args=["--network", "none"], secret_names=names, workspace_volume=ws_vol)
             async with _server_then_cleanup(cmd, args, name, cfg, log, client_env) as session:
                 yield session, log
-    finally:
-        log["network_events"] = net["events"]
-        log["network_destinations"] = summarize_network(net["events"])
+            return
+        net: dict[str, Any] = {"events": []}
+        try:
+            async with network_logger(run_id, cmd, cfg.allow) as net:
+                args = run_args(filled, name=name, volume=volume, workspace=workspace, base_dir=base_dir, cmd=cmd,
+                                network_args=net["args"], secret_names=names, workspace_volume=ws_vol)
+                async with _server_then_cleanup(cmd, args, name, cfg, log, client_env) as session:
+                    yield session, log
+        finally:
+            log["network_events"] = net["events"]
+            log["network_destinations"] = summarize_network(net["events"])
 
 
 @asynccontextmanager

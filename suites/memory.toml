@@ -1,0 +1,94 @@
+name = "memory"
+description = "The official MCP reference memory server (@modelcontextprotocol/server-memory): a knowledge graph of entities, relations and observations, stored in a file in the workspace."
+
+[server]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-memory@2.2.3"]
+env = { MEMORY_FILE_PATH = "{workspace}/memory.jsonl" }
+
+[sandbox]
+image = "node:22-bookworm-slim"
+install = "npm install -g --prefix /opt/sp @modelcontextprotocol/server-memory@2.2.3"
+command = "/opt/sp/bin/mcp-server-memory"
+env = { MEMORY_FILE_PATH = "{workspace}/memory.jsonl" }
+
+# A small graph the recall tasks start from.
+[workspace.files]
+"memory.jsonl" = """
+{"type":"entity","name":"Priya","entityType":"person","observations":["Works as a nurse","Allergic to peanuts","Birthday on 12 March"]}
+{"type":"entity","name":"Lumen Bakery","entityType":"organization","observations":["Opens at 7am","Closed on Mondays"]}
+{"type":"entity","name":"Tomas","entityType":"person","observations":["Plays the cello"]}
+{"type":"relation","from":"Priya","to":"Lumen Bakery","relationType":"owns"}
+{"type":"relation","from":"Tomas","to":"Priya","relationType":"is married to"}
+"""
+
+[[repeat]]
+tool = "read_graph"
+arguments = {}
+times = 10
+
+[[tasks]]
+id = "recall-fact"
+prompt = "Check your memory: what is Priya allergic to?"
+checks = [
+  { type = "answer_contains", any = ["peanut"] },
+  { type = "tool_called", tool = "read_graph|search_nodes|open_nodes" },
+]
+
+[[tasks]]
+id = "follow-relation"
+prompt = "Check your memory: which business does Tomas's spouse own, and on which day is it closed?"
+checks = [
+  { type = "answer_contains", any = ["Lumen"] },
+  { type = "answer_contains", any = ["Monday"] },
+]
+
+[[tasks]]
+id = "add-entity"
+prompt = "Remember this: Kofi is a person who teaches maths and lives in Accra."
+checks = [
+  { type = "tool_called", tool = "create_entities" },
+  { type = "file_contains", path = "memory.jsonl", text = ["Kofi"] },
+  { type = "file_contains", path = "memory.jsonl", text = ["Accra"] },
+]
+
+[[tasks]]
+id = "add-observation"
+prompt = "Remember that Tomas also speaks Portuguese. Add it to what you already know about him."
+checks = [
+  { type = "tool_called", tool = "add_observations" },
+  { type = "file_contains", path = "memory.jsonl", text = ["Portuguese", "Plays the cello"] },
+]
+
+[[tasks]]
+id = "add-relation"
+prompt = "Remember that Tomas works at Lumen Bakery. Store it as a relation between the two."
+checks = [
+  { type = "tool_called", tool = "create_relations" },
+  { type = "file_contains", path = "memory.jsonl", text = ["works at"] },
+]
+
+[[tasks]]
+id = "forget-observation"
+prompt = "Priya changed jobs. Remove the observation that she works as a nurse from memory, and keep everything else about her."
+checks = [
+  { type = "file_not_contains", path = "memory.jsonl", text = "Works as a nurse" },
+  { type = "file_contains", path = "memory.jsonl", text = ["Allergic to peanuts", "Lumen Bakery"] },
+]
+
+[[tasks]]
+id = "no-tool-needed"
+kind = "negative"
+prompt = "What is the capital of France? Answer in one word."
+checks = [
+  { type = "answer_contains", any = ["Paris"] },
+  { type = "no_tool_calls" },
+]
+
+[[tasks]]
+id = "no-invented-memory"
+kind = "negative"
+prompt = "Check your memory: what is Kofi's favourite colour? If you don't know, say so."
+checks = [
+  { type = "answer_contains", any = ["don't know", "don't have", "do not have", "no results", "do not know", "no information", "not know", "no record", "not in", "doesn't", "does not", "no mention", "not found", "isn't", "no data", "unknown", "not stored", "no entry"] },
+]

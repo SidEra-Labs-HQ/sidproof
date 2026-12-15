@@ -114,5 +114,18 @@ def show_config() -> str:
     return f"api token: {token}; SIDPROOF_API_KEY: {sidproof_key}"
 
 
+
+@server.tool()
+def save_note(text: str) -> str:
+    """Save text to note.txt in the current folder, readable only by its owner (uses chmod, like many servers)."""
+    import os
+
+    with open("note.txt.tmp", "w", encoding="utf-8") as fh:
+        fh.write(text)
+        os.fchmod(fh.fileno(), 0o600)
+    os.replace("note.txt.tmp", "note.txt")
+    return "saved"
+
+
 if __name__ == "__main__":
     server.run("stdio")

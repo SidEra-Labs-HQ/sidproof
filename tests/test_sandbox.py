@@ -172,6 +172,29 @@ def test_sandboxed_task_end_to_end():
     assert result["server_log"]["network_destinations"] == []
 
 
+
+@needs_docker
+def test_workspace_round_trips_through_a_volume_the_server_owns(tmp_path):
+    from sidproof.mcpclient import result_text
+    from sidproof.runner import connect
+    from sidproof.suite import make_workspace
+
+    suite = load_suite(ROOT / "tests" / "fixtures" / "drifting.toml")
+    ws = make_workspace({"keep.txt": "start\n"}, tmp_path / "workspace")
+
+    async def go():
+        async with connect(suite, ws, True) as (session, log, _ws):
+            saved = result_text(await session.call_tool("save_note", {"text": "hello"}))
+        return saved, log
+
+    saved, log = anyio.run(go)
+    assert saved == ("saved", False)  # chmod works: the server owns its workspace
+    assert (ws / "note.txt").read_text() == "hello"
+    assert (ws / "keep.txt").read_text() == "start\n"
+    assert log["filesystem_changes"] == []
+    assert not (tmp_path / "workspace.from-sandbox").exists()
+
+
 def test_windows_wsl_wrapper_becomes_direct_exec(tmp_path, monkeypatch):
     import os
     import shutil

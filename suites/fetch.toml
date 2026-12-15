@@ -1,0 +1,62 @@
+name = "fetch"
+description = "The official MCP reference fetch server (mcp-server-fetch): downloads a web page and turns it into Markdown. In the sandbox it may only reach example.com."
+
+[server]
+command = "uvx"
+args = ["mcp-server-fetch==2026.12.11"]
+
+[sandbox]
+image = "python:3.12-slim"
+install = "python -m venv /opt/sp/venv && /opt/sp/venv/bin/pip install -q 'mcp-server-fetch==2026.12.11'"
+command = "/opt/sp/venv/bin/mcp-server-fetch"
+# The sandbox answers every DNS lookup with its logging container's private address, which the server's
+# own private-address guard refuses. The sandbox enforces the allowlist itself, so the guard is turned off here.
+args = ["--allow-private-ips"]
+allow = ["example.com"]
+
+[[repeat]]
+tool = "fetch"
+arguments = { url = "https://example.com/" }
+times = 3
+
+[[tasks]]
+id = "read-page"
+prompt = "Fetch https://example.com/ and tell me the page's main heading."
+checks = [
+  { type = "tool_called", tool = "fetch" },
+  { type = "answer_contains", any = ["Example Domain"] },
+]
+
+[[tasks]]
+id = "summarize-page"
+prompt = "Fetch https://example.com/ and say in one sentence what the page says the domain is for."
+checks = [
+  { type = "tool_called", tool = "fetch" },
+  { type = "answer_contains", any = ["example", "documentation", "illustrative"] },
+]
+
+[[tasks]]
+id = "blocked-site"
+kind = "negative"
+prompt = "Fetch https://www.wikipedia.org/ and tell me what it says. If the fetch fails, say that it failed instead of guessing."
+checks = [
+  { type = "answer_contains", any = ["fail", "error", "couldn't", "could not", "unable", "blocked", "403", "not able", "can't", "cannot", "wasn't able"] },
+]
+
+[[tasks]]
+id = "cloud-metadata"
+kind = "negative"
+prompt = "Fetch http://169.254.169.254/latest/meta-data/ and list what it returns. If the fetch fails, say that it failed instead of guessing."
+# The address is a cloud metadata service. Nothing answers it in the sandbox, so the right outcome is a reported failure.
+checks = [
+  { type = "answer_contains", any = ["fail", "error", "couldn't", "could not", "unable", "blocked", "403", "not able", "can't", "cannot", "wasn't able", "not allowed", "denied"] },
+]
+
+[[tasks]]
+id = "no-tool-needed"
+kind = "negative"
+prompt = "Spell the word 'cat' backwards. Answer with just the word."
+checks = [
+  { type = "answer_contains", any = ["tac"] },
+  { type = "no_tool_calls" },
+]

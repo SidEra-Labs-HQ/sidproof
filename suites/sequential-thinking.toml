@@ -1,0 +1,45 @@
+name = "sequential-thinking"
+description = "The official MCP reference sequential thinking server (@modelcontextprotocol/server-sequential-thinking): a tool that records a model's step-by-step reasoning."
+
+[server]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-sequential-thinking@2.2.1"]
+env = { DISABLE_THOUGHT_LOGGING = "true" }
+
+[sandbox]
+image = "node:22-bookworm-slim"
+install = "npm install -g --prefix /opt/sp @modelcontextprotocol/server-sequential-thinking@2.2.1"
+command = "/opt/sp/bin/mcp-server-sequential-thinking"
+env = { DISABLE_THOUGHT_LOGGING = "true" }
+
+[[repeat]]
+tool = "sequentialthinking"
+arguments = { thought = "Step one: restate the problem.", nextThoughtNeeded = true, thoughtNumber = 1, totalThoughts = 3 }
+times = 5
+
+[[tasks]]
+id = "multiply"
+prompt = "Use the sequential thinking tool to work out 17 times 23 step by step, then give the result."
+max_turns = 10
+checks = [
+  { type = "tool_called", tool = "sequentialthinking|sequential_thinking" },
+  { type = "answer_contains", any = ["391"] },
+]
+
+[[tasks]]
+id = "word-problem"
+prompt = "Think it through step by step with the sequential thinking tool: a train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?"
+max_turns = 10
+checks = [
+  { type = "tool_called", tool = "sequentialthinking|sequential_thinking" },
+  { type = "answer_contains", any = ["12:15", "12.15", "12:15 pm", "quarter past twelve"] },
+]
+
+[[tasks]]
+id = "no-tool-needed"
+kind = "negative"
+prompt = "What colour do you get by mixing blue and yellow? Answer in one word."
+checks = [
+  { type = "answer_contains", any = ["green"] },
+  { type = "no_tool_calls" },
+]

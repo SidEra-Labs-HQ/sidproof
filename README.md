@@ -37,6 +37,20 @@ llama-server -m Qwen3.5-4B-Q4_K_M.gguf --jinja -c 8192 --port 8089 --reasoning-b
 
 Results go to `results/` as JSON (full traces) and Markdown (readable report).
 
+## Bundled suites
+
+All run in the sandbox by default, with pinned server versions. First results with Qwen3.5-4B (Q4_K_M, laptop CPU, December 2026):
+
+| Suite | Server | Tasks | Qwen3.5-4B | Tool definitions | Notes |
+|---|---|---|---|---|---|
+| [filesystem](suites/filesystem.toml) | `@modelcontextprotocol/server-filesystem` 2.4.3 | 7 | 7/7 | ~3,160 tokens, 16 tools | refuses reads outside its folder |
+| [memory](suites/memory.toml) | `@modelcontextprotocol/server-memory` 2.2.3 | 8 | 8/8 | ~2,120 tokens, 9 tools | |
+| [time](suites/time.toml) | `mcp-server-time` 2026.12.5 | 5 | 5/5 | ~530 tokens, 3 tools | |
+| [fetch](suites/fetch.toml) | `mcp-server-fetch` 2026.12.11 | 5 | 5/5 | ~340 tokens, 1 tool | sandbox allows only example.com |
+| [sequential-thinking](suites/sequential-thinking.toml) | `@modelcontextprotocol/server-sequential-thinking` 2.2.1 | 3 | 2/3 | ~570 tokens, 1 tool | the model called the tool for a question that didn't need it |
+
+No server tried an unexpected network destination, wrote outside its workspace or had hidden instructions in its tool descriptions or later results. Sequential-thinking's reply changes on every repeated call, as designed: it counts the thoughts so far. Token counts here are estimates (characters / 4); pass `--tokenizer` for exact counts. One run per model is a small sample: treat these as a smoke test, not a ranking.
+
 If a model endpoint needs a key, set `SIDPROOF_API_KEY` in the environment. SidProof never takes keys on the command line.
 
 ## Writing a suite
@@ -120,6 +134,8 @@ Other `[sandbox]` keys: `env`, `mounts` (host folder relative to the suite file,
 Docker on Windows: SidProof uses the `docker` command on your PATH. If that's a wrapper that runs Docker inside WSL, SidProof notices and translates `C:\...` paths to `/mnt/c/...`. You can also set it explicitly: `SIDPROOF_DOCKER="wsl.exe -d <distro> -u root -- docker"`.
 
 `--no-sandbox` runs the server directly on your computer instead. Only do that with servers you trust.
+
+Servers with their own private-address guard (they refuse to connect when a host name resolves to a private IP, to block SSRF) need it turned off in the sandbox, because the sandbox answers every DNS lookup with the logging container's private address. The fetch suite does this with the server's `--allow-private-ips` flag; the allowlist still decides what the server can reach.
 
 Limits of the network log: connections straight to an IP address (no DNS lookup) fail immediately with "network unreachable" and aren't logged. Traffic on ports the logger doesn't listen on is refused without a record of what was sent. Allowed hosts are only forwarded for HTTP and HTTPS (ports 80, 443, 8080, 8443 and the proxy port); other protocols such as SSH or database ports are always refused.
 

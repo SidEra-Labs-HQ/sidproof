@@ -56,3 +56,21 @@ def test_checks(tmp_path):
     assert ev("tool_called", tool="read_.*") and ev("tool_not_called", tool="write_file")
     assert not ev("tool_called", tool="read")  # whole-name match only
     assert not ev("no_tool_calls")
+
+
+def test_every_bundled_suite_is_valid():
+    """Each suite in suites/ parses, pins its server version, runs sandboxed and has a negative task."""
+    import re
+
+    from conftest import ROOT
+    from sidproof.suite import load_suite
+
+    files = sorted((ROOT / "suites").glob("*.toml"))
+    assert len(files) >= 5
+    for path in files:
+        suite = load_suite(path)
+        assert suite.sandbox is not None, path.name
+        assert re.search(r"[@=]=?\d", suite.sandbox.install), f"{path.name}: pin the server version"
+        assert suite.repeat, path.name
+        assert any(t.kind == "negative" for t in suite.tasks), path.name
+        assert any(t.kind == "positive" for t in suite.tasks), path.name
