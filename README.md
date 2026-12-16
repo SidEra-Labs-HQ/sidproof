@@ -53,6 +53,8 @@ No server tried an unexpected network destination, wrote outside its workspace o
 
 ## Leaderboard site
 
+The current results are live at **[sidera-labs-hq.github.io/sidproof](https://sidera-labs-hq.github.io/sidproof/)**, published from `docs/` with GitHub Pages.
+
 `sidproof site` turns run results into static pages: a leaderboard (`index.html`), a report page per server with every task's prompt, tool calls, answer and checks, and the raw JSON behind each page.
 
 ```powershell
@@ -157,10 +159,13 @@ Findings are evidence for a person to review, not verdicts. A pattern match in a
 ## Roadmap
 
 1. More suites for popular servers.
-2. Publish the leaderboard on GitHub Pages (the pages are built; the repository isn't public yet).
-3. GitHub Action so server authors can catch regressions in CI.
-4. Agent-skill testing (with and without the skill, trigger rate).
-5. A SidProof MCP server so agents can look up a report before using a server.
+2. GitHub Action so server authors can catch regressions in CI.
+3. Agent-skill testing (with and without the skill, trigger rate).
+4. A SidProof MCP server so agents can look up a report before using a server.
+
+Done: the leaderboard is published on [GitHub Pages](https://sidera-labs-hq.github.io/sidproof/).
+
+Want to help with any of these? See the [open issues](https://github.com/SidEra-Labs-HQ/sidproof/issues) and the [contributing guide](https://github.com/SidEra-Labs-HQ/.github/blob/main/CONTRIBUTING.md).
 
 ## Development
 
