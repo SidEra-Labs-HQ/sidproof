@@ -217,33 +217,44 @@ def test_windows_wsl_wrapper_becomes_direct_exec(tmp_path, monkeypatch):
 
 
 
-def test_cleanup_strays_removes_only_sidproof_resources(monkeypatch):
-    calls = []
-
+def _fake_docker(calls, in_use=()):
     async def fake_docker(*a, check=True, timeout=900):
         calls.append(tuple(a))
         cmd = a[0]
         if cmd == "ps":
-            return 0, "sidproof-abc123\nsidproof-netlog-abc123\nother-container\nportainer\n"
-        if cmd == "network":
-            return 0, "sidproof-net-abc123\nsidproof-out-abc123\nbridge\nhost\n"
-        if cmd == "volume":
-            return 0, "sidproof-ws-abc123\nsidproof-env-1234\nother-volume\n"
+            return 0, ("sidproof-old1\texited\nsidproof-netlog-old1\tcreated\n"
+                       "sidproof-live2\trunning\nother-container\texited\nportainer\texited\n")
+        if a[:2] == ("network", "ls"):
+            return 0, "sidproof-net-old1\nsidproof-out-old1\nsidproof-net-live2\nbridge\nhost\n"
+        if a[:2] == ("volume", "ls"):
+            return 0, "sidproof-ws-old1\nsidproof-ws-live2\nsidproof-env-1234\nother-volume\n"
+        if a[-1] in in_use:
+            return 1, "in use"
         return 0, ""
+    return fake_docker
 
-    monkeypatch.setattr("sidproof.sandbox._docker", fake_docker)
+
+def test_cleanup_strays_keeps_running_runs_and_unrelated_resources(monkeypatch):
+    calls = []
+    monkeypatch.setattr("sidproof.sandbox._docker",
+                        _fake_docker(calls, in_use=("sidproof-net-live2", "sidproof-ws-live2")))
     removed = anyio.run(lambda: cleanup_strays())
-    assert removed["containers"] == ["sidproof-abc123", "sidproof-netlog-abc123"]
-    assert removed["networks"] == ["sidproof-net-abc123", "sidproof-out-abc123"]
-    assert removed["volumes"] == ["sidproof-ws-abc123"]
-    assert ("rm", "-f", "sidproof-abc123") in calls
-    assert ("rm", "-f", "sidproof-netlog-abc123") in calls
-    assert ("network", "rm", "sidproof-net-abc123") in calls
-    assert ("network", "rm", "sidproof-out-abc123") in calls
-    assert ("volume", "rm", "-f", "sidproof-ws-abc123") in calls
-    # the install-cache volume and unrelated containers are never touched
+    assert removed["containers"] == ["sidproof-old1", "sidproof-netlog-old1"]
+    assert removed["networks"] == ["sidproof-net-old1", "sidproof-out-old1"]
+    assert removed["volumes"] == ["sidproof-ws-old1"]
+    # a run still in progress is not touched, and its in-use network/volume are not reported
+    assert not any(c[:2] == ("rm", "-f") and c[-1] == "sidproof-live2" for c in calls)
+    # volumes are removed without -f, so Docker refuses ones still mounted
+    assert ("volume", "rm", "sidproof-ws-old1") in calls
     assert not any("sidproof-env-1234" in c for c in calls)
     assert not any("other-container" in c or "portainer" in c for c in calls)
+
+
+def test_cleanup_strays_can_include_running(monkeypatch):
+    calls = []
+    monkeypatch.setattr("sidproof.sandbox._docker", _fake_docker(calls))
+    removed = anyio.run(lambda: cleanup_strays(include_running=True))
+    assert "sidproof-live2" in removed["containers"]
 
 
 def _internet() -> bool:

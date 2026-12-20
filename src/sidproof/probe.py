@@ -55,6 +55,12 @@ class ProbeResult:
     error: str = ""
     sandbox: dict[str, Any] | None = None
     secret_leaks: list[dict[str, str]] = field(default_factory=list)
+    # server/discover (newer MCP protocol): "supported", "not supported" (older protocol, uses
+    # initialize only), "error", or "" when not checked. Informational, never a failure.
+    discover: str = ""
+    discover_error: str = ""
+    supported_versions: list[str] = field(default_factory=list)
+    server_capabilities: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -154,6 +160,43 @@ async def probe_server(
     return result
 
 
+async def _check_discover(session: Any, result: ProbeResult) -> None:
+    """Record whether the server answers `server/discover`, without changing the open session.
+
+    Sends one raw probe (no `adopt()`), so the session keeps the protocol version it
+    negotiated with `initialize`. Servers on the older protocol answer "method not
+    found"; that is reported as "not supported", not as a failure.
+    """
+    send = getattr(session, "send_discover", None)
+    if send is None:
+        return
+    try:
+        from mcp.client.session import LATEST_MODERN_VERSION  # type: ignore[attr-defined]
+    except ImportError:
+        return
+    try:
+        raw = await send(LATEST_MODERN_VERSION)
+    except Exception as exc:
+        code = getattr(exc, "code", None)
+        data = getattr(getattr(exc, "error", None), "data", None)
+        if code == -32601:
+            result.discover = "not supported"
+        elif code == -32022 and isinstance(data, dict) and data.get("supported"):
+            result.discover = "supported"
+            result.supported_versions = [str(v) for v in data["supported"]]
+        else:
+            result.discover = "error"
+            result.discover_error = f"{type(exc).__name__}: {exc}"[:300]
+        return
+    result.discover = "supported"
+    raw = raw if isinstance(raw, dict) else {}
+    versions = raw.get("supportedVersions") or raw.get("supported_versions") or []
+    result.supported_versions = [str(v) for v in versions]
+    caps = raw.get("capabilities") or {}
+    if isinstance(caps, dict):
+        result.server_capabilities = {k: True for k, v in caps.items() if v is not None}
+
+
 async def probe_session(
     session: Any,
     result: ProbeResult,
@@ -169,6 +212,7 @@ async def probe_session(
     if info is not None:
         result.server_name = getattr(info, "name", "") or ""
         result.server_version = getattr(info, "version", "") or ""
+    await _check_discover(session, result)
     listed = await session.list_tools()
     openai_tools = [tool_to_openai(t) for t in listed.tools]
     findings: list[Finding] = []

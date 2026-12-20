@@ -53,11 +53,19 @@ def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
         f"- Tools: {len(probe['tools'])}",
         f"- Tool definitions cost: **{probe['tool_tokens']} tokens** ({probe['token_method']})",
         "",
-        "### Hidden-instruction scan of tool descriptions",
-        "",
-        *_findings_md(probe["findings"]),
-        "",
     ]
+    disc = probe.get("discover") or ""
+    if disc == "supported":
+        versions = ", ".join(probe.get("supported_versions") or []) or "not listed"
+        caps = ", ".join(sorted(probe.get("server_capabilities") or {})) or "not listed"
+        lines += [f"- server/discover: supported (versions {versions}; capabilities {caps})", ""]
+    elif disc == "not supported":
+        lines += ["- server/discover: not supported (older protocol, uses initialize only)", ""]
+    elif disc == "error":
+        lines += [f"- server/discover: error ({probe.get('discover_error', '')})", ""]
+    lines += ["### Hidden-instruction scan of tool descriptions", ""]
+    lines += _findings_md(probe["findings"])
+    lines += [""]
     if probe.get("definition_issues"):
         lines += ["### Tool definition problems", "", *[f"- {i}" for i in probe["definition_issues"][:50]], ""]
     if probe.get("direct"):

@@ -19,6 +19,9 @@ def test_probe_lists_tools_and_catches_drift(drifting_spec):
     lookup, add = result.repeat
     assert lookup.first_change_at == 4 and lookup.findings and lookup.findings[0]["where"].endswith("call-4")
     assert add.first_change_at is None and add.distinct_outputs == 1 and add.errors == 0
+    # server/discover is informational: recorded, never a failure, and the session keeps working
+    assert result.discover in ("supported", "not supported", "error")
+    assert not result.error
 
 
 def test_run_task_end_to_end_with_scripted_model(monkeypatch):

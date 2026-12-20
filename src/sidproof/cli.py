@@ -73,14 +73,6 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "run"
 
 
-def _reap_strays() -> None:
-    """Best-effort cleanup of containers/networks/volumes left by an earlier interrupted run."""
-    try:
-        anyio.run(lambda: cleanup_strays(timeout=20))
-    except Exception:
-        pass
-
-
 def _write(out_dir: Path, stem: str, data: dict, markdown: str) -> tuple[Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     jp, mp = out_dir / f"{stem}.json", out_dir / f"{stem}.md"
@@ -95,8 +87,6 @@ def cmd_probe(args: argparse.Namespace) -> int:
         sandboxed = _want_sandbox(suite, args)
         if sandboxed is None:
             return 2
-        if sandboxed:
-            _reap_strays()
         name = suite.name
         secrets = _secrets(suite.secrets, args)
         if secrets is None:
@@ -138,8 +128,6 @@ def cmd_run(args: argparse.Namespace) -> int:
     sandboxed = _want_sandbox(suite, args)
     if sandboxed is None:
         return 2
-    if sandboxed:
-        _reap_strays()
     secrets = _secrets(suite.secrets, args)
     if secrets is None:
         return 2
@@ -214,12 +202,14 @@ def cmd_site(args: argparse.Namespace) -> int:
 
 def cmd_cleanup(args: argparse.Namespace) -> int:
     """Remove containers, networks and volumes left behind by interrupted runs."""
-    removed = anyio.run(lambda: cleanup_strays(timeout=float(args.timeout)))
+    removed = anyio.run(lambda: cleanup_strays(timeout=float(args.timeout), include_running=args.include_running))
     total = sum(len(v) for v in removed.values())
     for kind, names in removed.items():
         for name in names:
             print(f"removed {kind}: {name}", file=sys.stderr)
     print(f"cleaned up {total} leftover sidproof resource(s)", file=sys.stderr)
+    if not args.include_running:
+        print("running containers were kept; pass --include-running if no other run is in progress", file=sys.stderr)
     return 0
 
 
@@ -293,6 +283,8 @@ def main(argv: list[str] | None = None) -> int:
     u = sub.add_parser("cleanup", help="remove containers, networks and volumes left by interrupted runs")
     u.add_argument("--timeout", type=float, default=60, metavar="SECONDS",
                    help="timeout for each docker call during cleanup")
+    u.add_argument("--include-running", action="store_true",
+                   help="also remove running sidproof containers (only when no other run is in progress)")
     u.set_defaults(func=cmd_cleanup)
 
     args = parser.parse_args(argv)

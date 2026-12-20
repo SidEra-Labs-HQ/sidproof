@@ -164,52 +164,49 @@ async def docker_available() -> bool:
         return False
 
 
-async def cleanup_strays(timeout: float = 60) -> dict[str, list[str]]:
+async def cleanup_strays(timeout: float = 60, include_running: bool = False) -> dict[str, list[str]]:
     """Remove containers, networks and volumes left behind by interrupted SidProof runs.
 
-    Removes containers named ``sidproof-*``, networks ``sidproof-net-*`` and
-    ``sidproof-out-*``, and workspace volumes ``sidproof-ws-*``. The
-    ``sidproof-env-*`` install-cache volumes are deliberately kept: they are
-    reused across runs. Returns the names removed, per kind.
+    Removes stopped containers named ``sidproof-*``, then networks ``sidproof-net-*`` /
+    ``sidproof-out-*`` and workspace volumes ``sidproof-ws-*`` that nothing uses any more
+    (Docker refuses to remove ones still attached, so another run in progress is left
+    alone). Running containers are kept unless ``include_running`` is set. The
+    ``sidproof-env-*`` install-cache volumes are always kept: runs reuse them.
+    Returns the names actually removed, per kind.
     """
     removed: dict[str, list[str]] = {"containers": [], "networks": [], "volumes": []}
 
-    try:
-        code, out = await _docker("ps", "-a", "--format", "{{.Names}}",
-                                  check=False, timeout=timeout)
-        if code == 0:
-            for name in out.splitlines():
-                name = name.strip()
-                if name.startswith("sidproof-"):
-                    await _docker("rm", "-f", name, check=False, timeout=timeout)
-                    removed["containers"].append(name)
-    except (OSError, TimeoutError):
-        pass
+    async def names(*cmd: str) -> list[tuple[str, str]]:
+        try:
+            code, out = await _docker(*cmd, check=False, timeout=timeout)
+        except (OSError, TimeoutError):
+            return []
+        if code != 0:
+            return []
+        rows = []
+        for line in out.splitlines():
+            name, _, state = line.strip().partition("\t")
+            if name:
+                rows.append((name, state.strip().lower()))
+        return rows
 
-    try:
-        code, out = await _docker("network", "ls", "--format", "{{.Name}}",
-                                  check=False, timeout=timeout)
+    async def remove(kind: str, name: str, *cmd: str) -> None:
+        try:
+            code, _ = await _docker(*cmd, check=False, timeout=timeout)
+        except (OSError, TimeoutError):
+            return
         if code == 0:
-            for name in out.splitlines():
-                name = name.strip()
-                if name.startswith("sidproof-net-") or name.startswith("sidproof-out-"):
-                    await _docker("network", "rm", name, check=False, timeout=timeout)
-                    removed["networks"].append(name)
-    except (OSError, TimeoutError):
-        pass
+            removed[kind].append(name)
 
-    try:
-        code, out = await _docker("volume", "ls", "--format", "{{.Name}}",
-                                  check=False, timeout=timeout)
-        if code == 0:
-            for name in out.splitlines():
-                name = name.strip()
-                if name.startswith("sidproof-ws-"):
-                    await _docker("volume", "rm", "-f", name, check=False, timeout=timeout)
-                    removed["volumes"].append(name)
-    except (OSError, TimeoutError):
-        pass
-
+    for name, state in await names("ps", "-a", "--format", "{{.Names}}\t{{.State}}"):
+        if name.startswith("sidproof-") and (include_running or state not in ("running", "restarting", "paused")):
+            await remove("containers", name, "rm", "-f", name)
+    for name, _ in await names("network", "ls", "--format", "{{.Name}}"):
+        if name.startswith(("sidproof-net-", "sidproof-out-")):
+            await remove("networks", name, "network", "rm", name)
+    for name, _ in await names("volume", "ls", "--format", "{{.Name}}"):
+        if name.startswith("sidproof-ws-"):
+            await remove("volumes", name, "volume", "rm", name)
     return removed
 
 
