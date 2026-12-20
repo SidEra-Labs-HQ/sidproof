@@ -1,0 +1,132 @@
+name: SidProof
+description: Test an MCP server on real tasks with a free local model, and fail when a task that used to pass stops passing.
+author: SidEra Labs
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  suite:
+    description: Suite file (TOML), relative to the repository root.
+    required: true
+  baseline:
+    description: Earlier SidProof result (JSON) to compare with. Without it the action reports but can't detect regressions.
+    default: ""
+  runs:
+    description: How many times to run each task (1 to 99).
+    default: "3"
+  model-url:
+    description: >-
+      OpenAI-compatible endpoint to use instead of the bundled model, e.g. http://127.0.0.1:8089.
+      Without it the action runs granite-4.1-3b (Apache-2.0, 2.1 GB) on the runner.
+    default: ""
+  model-name:
+    description: Model name to send and record. Required with model-url, not allowed without it.
+    default: ""
+  results-dir:
+    description: Folder for the JSON and Markdown results, relative to the repository root.
+    default: sidproof-results
+
+outputs:
+  json:
+    description: Absolute path of the JSON result.
+    value: ${{ steps.run.outputs.json }}
+  passed:
+    description: Number of tasks passed, as counted in the result's summary.
+    value: ${{ steps.run.outputs.passed }}
+  total:
+    description: Number of tasks, as counted in the result's summary.
+    value: ${{ steps.run.outputs.total }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check inputs
+      id: check
+      shell: bash
+      env:
+        SP_SUITE: ${{ inputs.suite }}
+        SP_BASELINE: ${{ inputs.baseline }}
+        SP_RUNS: ${{ inputs.runs }}
+        SP_MODEL_URL: ${{ inputs.model-url }}
+        SP_MODEL_NAME: ${{ inputs.model-name }}
+        SP_RESULTS_DIR: ${{ inputs.results-dir }}
+        SP_ACTION: ${{ github.action_path }}
+      run: bash "$SP_ACTION/scripts/action-check.sh"
+
+    - name: Set up Python
+      id: python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.13"
+        update-environment: false # leave the caller's Python alone
+
+    - name: Install SidProof
+      shell: bash
+      env:
+        SP_ACTION: ${{ github.action_path }}
+        SP_PYTHON: ${{ steps.python.outputs.python-path }}
+        SP_WORK: ${{ steps.check.outputs.work }}
+      run: |
+        "$SP_PYTHON" -m venv "$SP_WORK/venv"
+        "$SP_WORK/venv/bin/python" -m pip install --quiet --disable-pip-version-check "$SP_ACTION"
+        "$SP_WORK/venv/bin/sidproof" --version
+
+    - name: Restore llama.cpp and the model
+      id: cache
+      if: steps.check.outputs.bundled == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/sidproof-model
+        key: ${{ steps.check.outputs.cache-key }}
+
+    - name: Fetch llama.cpp and the model
+      if: steps.check.outputs.bundled == 'true'
+      shell: bash
+      env:
+        SP_ACTION: ${{ github.action_path }}
+        SP_CACHE: ${{ runner.temp }}/sidproof-model
+        SP_WORK: ${{ steps.check.outputs.work }}
+      run: bash "$SP_ACTION/scripts/action-fetch.sh"
+
+    # Saved here rather than at the end of the job, so a failing run still fills the cache.
+    - name: Save llama.cpp and the model
+      if: steps.check.outputs.bundled == 'true' && steps.cache.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/sidproof-model
+        key: ${{ steps.check.outputs.cache-key }}
+
+    - name: Start the model server
+      id: server
+      if: steps.check.outputs.bundled == 'true'
+      shell: bash
+      env:
+        SP_ACTION: ${{ github.action_path }}
+        SP_CACHE: ${{ runner.temp }}/sidproof-model
+        SP_WORK: ${{ steps.check.outputs.work }}
+        SP_MODEL_NAME: ${{ steps.check.outputs.model-name }}
+      run: bash "$SP_ACTION/scripts/action-start.sh"
+
+    - name: Run the suite
+      id: run
+      shell: bash
+      env:
+        SP_ACTION: ${{ github.action_path }}
+        SP_WORK: ${{ steps.check.outputs.work }}
+        SP_SUITE: ${{ steps.check.outputs.suite }}
+        SP_BASELINE: ${{ steps.check.outputs.baseline }}
+        SP_RUNS: ${{ inputs.runs }}
+        SP_MODEL_NAME: ${{ steps.check.outputs.model-name }}
+        SP_MODEL_URL: ${{ steps.server.outputs.url || steps.check.outputs.model-url }}
+        SP_RESULTS_DIR: ${{ steps.check.outputs.results-dir }}
+      run: bash "$SP_ACTION/scripts/action-run.sh"
+
+    - name: Stop the model server
+      if: always() && steps.check.outputs.bundled == 'true'
+      shell: bash
+      env:
+        SP_ACTION: ${{ github.action_path }}
+        SP_WORK: ${{ steps.check.outputs.work }}
+      run: bash "$SP_ACTION/scripts/action-stop.sh"

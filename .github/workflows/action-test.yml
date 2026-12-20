@@ -1,0 +1,77 @@
+name: Action test
+
+# Runs the action for real (downloads or restores a 2.1 GB model), so only when it changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [action.yml, "scripts/**", .github/workflows/action-test.yml]
+  pull_request:
+    paths: [action.yml, "scripts/**", .github/workflows/action-test.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: action-test-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  action:
+    name: Run the action on the time suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: A missing baseline is refused before anything is downloaded
+        id: missing
+        continue-on-error: true
+        uses: ./
+        with:
+          suite: suites/time.toml
+          baseline: no-such-file.json
+
+      - name: Run without a baseline
+        id: first
+        uses: ./
+        with:
+          suite: suites/time.toml
+          runs: 1
+
+      - name: Run again, compared with the first run
+        id: second
+        uses: ./
+        with:
+          suite: suites/time.toml
+          runs: 1
+          baseline: ${{ steps.first.outputs.json }}
+
+      - name: Check outputs and cleanup
+        env:
+          MISSING: ${{ steps.missing.outcome }}
+          JSON: ${{ steps.first.outputs.json }}
+          PASSED: ${{ steps.first.outputs.passed }}
+          TOTAL: ${{ steps.first.outputs.total }}
+          SECOND_JSON: ${{ steps.second.outputs.json }}
+        run: |
+          set -x
+          [ "$MISSING" = failure ]
+          [ -f "$JSON" ]
+          [ -f "$SECOND_JSON" ]
+          [ "$TOTAL" -eq 5 ]
+          [ "$PASSED" -ge 1 ]
+          if pgrep -x llama-server; then echo "::error::llama-server is still running"; exit 1; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sidproof-results
+          path: sidproof-results/
+          if-no-files-found: ignore

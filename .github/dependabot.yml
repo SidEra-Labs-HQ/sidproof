@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # "/" covers .github/workflows and the action.yml in the repository root.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
