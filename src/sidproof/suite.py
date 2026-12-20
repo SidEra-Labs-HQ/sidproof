@@ -171,7 +171,7 @@ def make_workspace(files: dict[str, str], root: Path) -> Path:
         if root.resolve() not in target.parents:
             raise SuiteError(f"workspace file {rel!r} escapes the workspace")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
+        target.write_text(content, encoding="utf-8", newline="\n")
     return root
 
 

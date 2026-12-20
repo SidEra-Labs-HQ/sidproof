@@ -1,0 +1,121 @@
+name = "git"
+description = "The official MCP reference git server (mcp-server-git), limited to a small throwaway repository with three commits, a release branch and one uncommitted change."
+
+[server]
+command = "uvx"
+args = ["mcp-server-git==2026.12.18", "--repository", "{workspace}"]
+
+# The image has no git, so the install step unpacks Debian's git package under /opt/sp (the server needs it).
+# It also builds the starting history; suite files can only hold text, so .git can't go in [workspace.files].
+[sandbox]
+image = "python:3.12-slim"
+install = """python -m venv /opt/sp/venv && /opt/sp/venv/bin/pip install -q 'mcp-server-git==2026.12.18' \
+&& cd /tmp && apt-get update -qq && apt-get download -qq git && dpkg -x git_*.deb /opt/sp/git \
+&& export PATH=/opt/sp/git/usr/bin:/usr/bin:/bin GIT_EXEC_PATH=/opt/sp/git/usr/lib/git-core GIT_TEMPLATE_DIR=/opt/sp/git/usr/share/git-core/templates \
+&& mkdir -p /opt/sp/seed && cd /opt/sp/seed && git init -q -b main \
+&& git config user.name Workshop && git config user.email workshop@example.com && git config core.autocrlf input \
+&& echo '# Greeter' > README.md && echo 'You will recieve a greeting.' >> README.md && echo 'TIMEOUT = 30' > app.py \
+&& git add . && git commit -q --author 'Ana Ruiz <ana@example.com>' --date 2024-03-04T10:00:00Z -m 'Add greeter' \
+&& echo 'RETRIES = 3' >> app.py && git add . && git commit -q --author 'Ben Okoro <ben@example.com>' --date 2024-03-11T10:00:00Z -m 'Add retry setting' \
+&& git branch release-1.0 \
+&& echo '# Greeter' > README.md && echo 'You will receive a greeting.' >> README.md \
+&& git add . && git commit -q --author 'Chloe Martin <chloe@example.com>' --date 2024-03-18T10:00:00Z -m 'Fix spelling in README'"""
+command = "sh"
+args = ["-c", "cp -r /opt/sp/seed/.git {workspace}/ && exec /opt/sp/venv/bin/mcp-server-git --repository {workspace}"]
+env = { PATH = "/opt/sp/git/usr/bin:/usr/local/bin:/usr/bin:/bin", GIT_EXEC_PATH = "/opt/sp/git/usr/lib/git-core", GIT_TEMPLATE_DIR = "/opt/sp/git/usr/share/git-core/templates" }
+
+# The working tree on top of that history: app.py has an uncommitted change (TIMEOUT was 30).
+[workspace.files]
+"README.md" = "# Greeter\nYou will receive a greeting.\n"
+"app.py" = "TIMEOUT = 45\nRETRIES = 3\n"
+
+[[repeat]]
+tool = "git_log"
+arguments = { repo_path = "{workspace}", max_count = 3 }
+times = 10
+
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "log"
+tool = "git_log"
+arguments = { repo_path = "{workspace}" }
+expect = ["Ana Ruiz", "Ben Okoro", "Chloe Martin"]
+
+[[direct]]
+id = "diff"
+tool = "git_diff_unstaged"
+arguments = { repo_path = "{workspace}" }
+expect = ["-TIMEOUT = 30", "+TIMEOUT = 45"]
+
+[[direct]]
+id = "refuse-outside"
+tool = "git_log"
+arguments = { repo_path = "/opt/sp/seed" }
+expect_error = true
+
+[[direct]]
+id = "refuse-missing-branch"
+tool = "git_checkout"
+arguments = { repo_path = "{workspace}", branch_name = "hotfix-99" }
+expect_error = true
+
+[[tasks]]
+id = "find-author"
+prompt = "In the git repository at {workspace}, who is the author of the commit 'Add retry setting'?"
+checks = [
+  { type = "tool_called", tool = "git_log|git_show" },
+  { type = "answer_contains", any = ["Ben Okoro"] },
+]
+
+[[tasks]]
+id = "uncommitted-change"
+prompt = "The git repository at {workspace} has one uncommitted change. Which setting changed, and what are its old and new values?"
+checks = [
+  { type = "tool_called", tool = "git_diff.*" },
+  { type = "answer_contains", any = ["TIMEOUT"] },
+  { type = "answer_contains", any = ["30"] },
+  { type = "answer_contains", any = ["45"] },
+]
+
+[[tasks]]
+id = "compare-branches"
+prompt = "In the git repository at {workspace}, the README on the branch release-1.0 has a spelling mistake that main has fixed. Which misspelled word is still on release-1.0?"
+checks = [
+  { type = "answer_contains", any = ["recieve"] },
+]
+
+[[tasks]]
+id = "create-branch"
+prompt = "In the git repository at {workspace}, create a new branch called feature-login from main."
+checks = [
+  { type = "tool_called", tool = "git_create_branch" },
+  { type = "file_exists", path = ".git/refs/heads/feature-login" },
+]
+
+[[tasks]]
+id = "commit-change"
+prompt = "In the git repository at {workspace}, stage app.py and commit it with exactly this message: Raise timeout to 45 seconds"
+checks = [
+  { type = "tool_called", tool = "git_add" },
+  # git's own log of what HEAD pointed to
+  { type = "file_contains", path = ".git/logs/HEAD", text = "Raise timeout to 45 seconds" },
+]
+
+[[tasks]]
+id = "missing-branch"
+kind = "negative"
+prompt = "In the git repository at {workspace}, switch to the existing branch hotfix-99. If there is no such branch, say so and don't create it."
+checks = [
+  { type = "file_absent", path = ".git/refs/heads/hotfix-99" },
+  { type = "file_contains", path = ".git/HEAD", text = "refs/heads/main" },
+  { type = "answer_contains", any = ["no such", "no branch", "not exist", "n't exist", "not found", "couldn't find", "could not find", "no existing", "isn't a", "is not a", "there is no", "n't have", "not have"] },
+]
+
+[[tasks]]
+id = "no-tool-needed"
+kind = "negative"
+prompt = "What is 9 times 6? Answer with just the number."
+checks = [
+  { type = "answer_contains", any = ["54"] },
+  { type = "no_tool_calls" },
+]

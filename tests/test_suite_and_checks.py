@@ -76,3 +76,8 @@ def test_every_bundled_suite_is_valid():
         assert suite.direct, path.name
         assert any(t.kind == "negative" for t in suite.tasks), path.name
         assert any(t.kind == "positive" for t in suite.tasks), path.name
+
+
+def test_workspace_files_keep_unix_line_endings(tmp_path):
+    ws = make_workspace({"a.txt": "one\ntwo\n"}, tmp_path / "ws")
+    assert (ws / "a.txt").read_bytes() == b"one\ntwo\n"

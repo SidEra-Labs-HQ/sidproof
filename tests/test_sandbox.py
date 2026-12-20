@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import anyio
@@ -10,17 +11,21 @@ from sidproof.suite import load_suite
 WSL = ["wsl.exe", "-d", "docker-host", "--", "docker"]
 
 
+WINDOWS_ONLY = pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+
+
+@WINDOWS_ONLY
 def test_wsl_paths_are_translated():
     assert host_path("C:\\Users\\x\\ws", WSL) == "/mnt/c/Users/x/ws"
     assert host_path("F:/SidEra Labs/a", WSL) == "/mnt/f/SidEra Labs/a"
 
 
-def test_run_args_lock_the_container_down():
+def test_run_args_lock_the_container_down(tmp_path):
     cfg = SandboxConfig(image="img", command="/opt/sp/bin/server", args=["/workspace"], network="none")
-    args = run_args(cfg, name="n", volume="v", workspace=Path("C:/ws"), base_dir=Path("."), cmd=WSL)
+    args = run_args(cfg, name="n", volume="v", workspace=tmp_path, base_dir=Path("."), cmd=WSL)
     joined = " ".join(args)
     for flag in ["--network none", "--cap-drop ALL", "--security-opt no-new-privileges", "--user 1000:1000",
-                 "--pids-limit 256", "--memory 1g", "-v v:/opt/sp:ro", "/mnt/c/ws:/workspace"]:
+                 "--pids-limit 256", "--memory 1g", "-v v:/opt/sp:ro", f"{host_path(tmp_path, WSL)}:/workspace"]:
         assert flag in joined
     assert args[-3:] == ["img", "/opt/sp/bin/server", "/workspace"]
 
@@ -195,6 +200,7 @@ def test_workspace_round_trips_through_a_volume_the_server_owns(tmp_path):
     assert not (tmp_path / "workspace.from-sandbox").exists()
 
 
+@WINDOWS_ONLY
 def test_windows_wsl_wrapper_becomes_direct_exec(tmp_path, monkeypatch):
     import os
     import shutil

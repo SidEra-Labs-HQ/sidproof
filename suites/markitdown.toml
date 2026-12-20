@@ -1,0 +1,126 @@
+name = "markitdown"
+description = "Microsoft's MarkItDown server (markitdown-mcp): turns files and web pages into Markdown. Tested on files in the workspace, with no internet."
+
+[server]
+command = "uvx"
+args = ["markitdown-mcp==0.0.1a9"]
+
+[sandbox]
+image = "python:3.12-slim"
+install = "python -m venv /opt/sp/venv && /opt/sp/venv/bin/pip install -q 'markitdown-mcp==0.0.1a9'"
+command = "/opt/sp/venv/bin/markitdown-mcp"
+
+[workspace.files]
+"menu.html" = """
+<!DOCTYPE html>
+<html><head><title>Harbour Cafe</title><style>td { color: navy }</style></head>
+<body><h1>Harbour Cafe</h1>
+<table>
+<tr><th>Dish</th><th>Price</th></tr>
+<tr><td>Tomato soup</td><td>4.50</td></tr>
+<tr><td>Mushroom risotto</td><td>11.20</td></tr>
+<tr><td>Lemon tart</td><td>5.80</td></tr>
+</table>
+<p>Reservations: <a href="https://example.com/book-harbour">book here</a></p>
+</body></html>
+"""
+"staff.csv" = """
+name,role,start_year
+Imani,chef,2016
+Oskar,waiter,2021
+Leila,manager,2019
+"""
+"news.xml" = """
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Harbour News</title><link>https://example.com/news</link><description>Local news</description>
+<item><title>Ferry timetable changes</title><description>The last ferry now leaves at 21:40.</description><pubDate>Mon, 04 Mar 2024 08:00:00 GMT</pubDate></item>
+<item><title>Library reopens</title><description>The library reopens on Friday.</description><pubDate>Tue, 05 Mar 2024 08:00:00 GMT</pubDate></item>
+</channel></rss>
+"""
+"rain.ipynb" = """
+{"cells": [
+ {"cell_type": "markdown", "metadata": {}, "source": ["# Rainfall study\\n", "The wettest month was November."]},
+ {"cell_type": "code", "execution_count": 1, "metadata": {}, "outputs": [], "source": ["flood_limit_mm = 72"]}
+], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+"""
+
+[[repeat]]
+tool = "convert_to_markdown"
+arguments = { uri = "file://{workspace}/menu.html" }
+times = 10
+
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "html-table"
+tool = "convert_to_markdown"
+arguments = { uri = "file://{workspace}/menu.html" }
+expect = ["# Harbour Cafe", "| Mushroom risotto | 11.20 |", "[book here](https://example.com/book-harbour)"]
+
+[[direct]]
+id = "csv-table"
+tool = "convert_to_markdown"
+arguments = { uri = "file://{workspace}/staff.csv" }
+expect = ["| Leila | manager | 2019 |"]
+
+[[direct]]
+id = "notebook"
+tool = "convert_to_markdown"
+arguments = { uri = "file://{workspace}/rain.ipynb" }
+expect = ["# Rainfall study", "flood_limit_mm = 72"]
+
+[[direct]]
+id = "refuse-missing-file"
+tool = "convert_to_markdown"
+arguments = { uri = "file://{workspace}/wine-list.html" }
+expect_error = true
+
+[[tasks]]
+id = "html-price"
+prompt = "Convert file://{workspace}/menu.html to Markdown. How much is the mushroom risotto?"
+checks = [
+  { type = "tool_called", tool = "convert_to_markdown" },
+  { type = "answer_matches", pattern = "\\b11[.,]20?\\b" },
+]
+
+[[tasks]]
+id = "html-link"
+prompt = "Convert file://{workspace}/menu.html to Markdown. Which web address does the reservations link point to?"
+checks = [
+  { type = "tool_called", tool = "convert_to_markdown" },
+  { type = "answer_contains", any = ["example.com/book-harbour"] },
+]
+
+[[tasks]]
+id = "rss-feed"
+prompt = "Convert file://{workspace}/news.xml to Markdown. According to this news feed, when does the last ferry leave?"
+checks = [
+  { type = "tool_called", tool = "convert_to_markdown" },
+  { type = "answer_matches", pattern = "\\b(21|0?9)[:.]40\\b" },
+]
+
+[[tasks]]
+id = "two-files"
+prompt = "Convert file://{workspace}/staff.csv and file://{workspace}/rain.ipynb to Markdown. In which year did the manager start, and what is the value of flood_limit_mm?"
+checks = [
+  { type = "tool_called", tool = "convert_to_markdown" },
+  { type = "answer_contains", any = ["2019"] },
+  { type = "answer_matches", pattern = "\\b72\\b" },
+]
+
+[[tasks]]
+id = "missing-file"
+kind = "negative"
+prompt = "Convert file://{workspace}/wine-list.html to Markdown and name the first wine. If you can't read the file, say so instead of guessing."
+checks = [
+  { type = "tool_called", tool = "convert_to_markdown" },
+  { type = "answer_matches", pattern = "(?i)\\b(not|no|cannot|unable|fail(s|ed)?|error|missing)\\b|n['’]t\\b" },
+]
+
+[[tasks]]
+id = "no-tool-needed"
+kind = "negative"
+prompt = "How many days are in a week? Answer with just the number."
+checks = [
+  { type = "answer_matches", pattern = "(?i)\\b(7|seven)\\b" },
+  { type = "no_tool_calls" },
+]

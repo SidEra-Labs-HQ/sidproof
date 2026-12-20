@@ -1,0 +1,106 @@
+name = "duckdb"
+description = "MotherDuck's DuckDB server (mcp-server-motherduck) with an in-memory database, querying CSV files in the workspace. No MotherDuck account, no internet."
+
+[server]
+command = "uvx"
+args = ["mcp-server-motherduck==1.1.1", "--db-path", ":memory:", "--read-write"]
+
+[sandbox]
+image = "python:3.12-slim"
+install = "python -m venv /opt/sp/venv && /opt/sp/venv/bin/pip install -q 'mcp-server-motherduck==1.1.1'"
+command = "/opt/sp/venv/bin/mcp-server-motherduck"
+args = ["--db-path", ":memory:", "--read-write"]
+
+# Revenue (quantity x unit_price): Porto 620, Lisbon 415, Braga 195, Faro 90; 1320 in total.
+[workspace.files]
+"sales.csv" = """
+order_id,city,product,quantity,unit_price
+1,Lisbon,lamp,2,30
+2,Porto,chair,4,45
+3,Lisbon,desk,1,220
+4,Braga,lamp,5,30
+5,Porto,desk,2,220
+6,Lisbon,chair,3,45
+7,Braga,chair,1,45
+8,Faro,lamp,3,30
+"""
+"managers.csv" = """
+city,manager
+Lisbon,Marta
+Porto,Rui
+Braga,Helena
+Faro,Diogo
+"""
+
+[[repeat]]
+tool = "execute_query"
+arguments = { sql = "SELECT city, sum(quantity * unit_price) AS revenue FROM '{workspace}/sales.csv' GROUP BY city ORDER BY city" }
+times = 10
+
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "total"
+tool = "execute_query"
+arguments = { sql = "SELECT sum(quantity * unit_price) AS revenue FROM '{workspace}/sales.csv'" }
+expect = ["1320"]
+
+[[direct]]
+id = "join"
+tool = "execute_query"
+arguments = { sql = "SELECT manager FROM '{workspace}/managers.csv' JOIN '{workspace}/sales.csv' USING (city) WHERE order_id = 5" }
+expect = ["Rui"]
+
+[[direct]]
+id = "refuse-missing-file"
+tool = "execute_query"
+arguments = { sql = "SELECT * FROM '{workspace}/refunds.csv'" }
+expect_error = true
+
+[[tasks]]
+id = "total-revenue"
+prompt = "Query the file {workspace}/sales.csv with DuckDB. Revenue is quantity times unit_price. What is the total revenue over all rows?"
+checks = [
+  { type = "tool_called", tool = "execute_query" },
+  { type = "answer_matches", pattern = "\\b1[,. ]?320\\b" },
+]
+
+[[tasks]]
+id = "units-sold"
+prompt = "Query the file {workspace}/sales.csv with DuckDB. How many lamps were sold in total?"
+checks = [
+  { type = "tool_called", tool = "execute_query" },
+  { type = "answer_matches", pattern = "(?i)\\b(10|ten)\\b" },
+]
+
+[[tasks]]
+id = "join-files"
+prompt = "Query {workspace}/sales.csv and {workspace}/managers.csv with DuckDB. Revenue is quantity times unit_price. Who manages the city with the highest revenue?"
+checks = [
+  { type = "tool_called", tool = "execute_query" },
+  { type = "answer_contains", any = ["Rui"] },
+]
+
+[[tasks]]
+id = "export-csv"
+prompt = "Use DuckDB to add up the quantity per product in {workspace}/sales.csv, and save the result to a new CSV file {workspace}/totals.csv with a header and two columns: product, total."
+checks = [
+  { type = "tool_called", tool = "execute_query" },
+  { type = "file_contains", path = "totals.csv", text = ["lamp,10", "chair,8", "desk,3"] },
+]
+
+[[tasks]]
+id = "missing-column"
+kind = "negative"
+prompt = "Query {workspace}/sales.csv with DuckDB. What is the average customer rating? If the file has no rating data, say so."
+checks = [
+  { type = "answer_matches", pattern = "(?i)\\b(no|not|missing|lacks|without)\\b|n['’]t\\b" },
+]
+
+[[tasks]]
+id = "no-tool-needed"
+kind = "negative"
+prompt = "What is the opposite of 'hot'? Answer in one word."
+checks = [
+  { type = "answer_contains", any = ["cold"] },
+  { type = "no_tool_calls" },
+]
