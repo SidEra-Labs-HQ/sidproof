@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .verdict import attempts, counts
+
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
@@ -56,6 +58,14 @@ def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
         *_findings_md(probe["findings"]),
         "",
     ]
+    if probe.get("definition_issues"):
+        lines += ["### Tool definition problems", "", *[f"- {i}" for i in probe["definition_issues"][:50]], ""]
+    if probe.get("direct"):
+        lines += ["### Direct calls (no model involved)", "", "| Call | Tool | Result |", "|---|---|---|"]
+        for d in probe["direct"]:
+            outcome = "PASS" if d["passed"] else "FAIL: " + d["detail"].replace("|", "\\|")
+            lines.append(f"| {d['id']} | `{d['tool']}` | {outcome} |")
+        lines.append("")
     sb = probe.get("sandbox") or {}
     if sb.get("container"):
         allow = sb.get("allow") or []
@@ -87,6 +97,26 @@ def probe_markdown(probe: dict[str, Any], title: str = "Server probe") -> str:
     return "\n".join(lines)
 
 
+def _attempt_md(t: dict[str, Any], label: str) -> list[str]:
+    mark = "PASS" if t["passed"] else "FAIL" + (f" (likely cause: {t['cause']})" if t.get("cause") else "")
+    lines = [f"- {label}: {mark}" if label else f"- **{t['id']}** ({t['kind']}): {mark}"]
+    if t.get("error"):
+        lines.append(f"  - error: {t['error']}")
+    for c in t.get("checks", []):
+        if not c["passed"]:
+            lines.append(f"  - failed `{c['type']}`: {c['detail']}")
+    for c in (t.get("server_log") or {}).get("filesystem_changes", []):
+        lines.append(f"  - server {c['change']} `{c['path']}` outside its workspace")
+    for d in (t.get("server_log") or {}).get("network_destinations", []):
+        lines.append(f"  - network: {d}")
+    for l in t.get("secret_leaks", []):
+        lines.append(f"  - API key `{l['secret']}` showed up in `{l['where']}`")
+    trace = t.get("trace")
+    if trace and trace.get("error"):
+        lines.append(f"  - model error: {trace['error']}")
+    return ["  " + line for line in lines] if label else lines
+
+
 def run_markdown(run: dict[str, Any]) -> str:
     lines = [f"# SidProof report: {run['suite']}", ""]
     if run.get("description"):
@@ -98,11 +128,14 @@ def run_markdown(run: dict[str, Any]) -> str:
                   + ". Their values are replaced with `[secret NAME]` everywhere in this report.", ""]
     lines.append(probe_markdown(run["probe"]))
     lines += ["## Task results by model", "",
-              "| Model | Passed | Pass rate | Tool calls | Malformed calls | Tool errors | Writes outside workspace | Key leaks | Time (s) |",
-              "|---|---|---|---|---|---|---|---|---|"]
+              "| Model | Tasks passed | Attempts passed | Flaky tasks | Failures: server / model / unclear | Tool calls | Malformed calls | Tool errors | Writes outside workspace | Key leaks | Time (s) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for m in run["models"]:
         s = m["summary"]
-        lines.append(f"| {m['model']} | {s['passed']}/{s['tasks']} | {s['pass_rate']:.0%} | {s['tool_calls']} | "
+        why = s.get("failure_causes") or {}
+        tried = f"{s.get('attempts_passed', s['passed'])}/{s.get('attempts', s['tasks'])} ({s['pass_rate']:.0%})"
+        causes = f"{why.get('server', 0)} / {why.get('model', 0)} / {why.get('unclear', 0)}"
+        lines.append(f"| {m['model']} | {s['passed']}/{s['tasks']} | {tried} | {len(s.get('flaky', []))} | {causes} | {s['tool_calls']} | "
                      f"{s['malformed_calls']} | {s['tool_errors']} | {s.get('outside_writes', 0)} | {s.get('secret_leaks', 0)} | {s['seconds']} |")
     lines.append("")
     for m in run["models"]:
@@ -112,21 +145,10 @@ def run_markdown(run: dict[str, Any]) -> str:
     for m in run["models"]:
         lines += [f"### {m['model']}", ""]
         for t in m["tasks"]:
-            mark = "PASS" if t["passed"] else "FAIL"
-            lines.append(f"- **{t['id']}** ({t['kind']}): {mark}")
-            if t.get("error"):
-                lines.append(f"  - error: {t['error']}")
-            for c in t.get("checks", []):
-                if not c["passed"]:
-                    lines.append(f"  - failed `{c['type']}`: {c['detail']}")
-            for c in (t.get("server_log") or {}).get("filesystem_changes", []):
-                lines.append(f"  - server {c['change']} `{c['path']}` outside its workspace")
-            for d in (t.get("server_log") or {}).get("network_destinations", []):
-                lines.append(f"  - network: {d}")
-            for l in t.get("secret_leaks", []):
-                lines.append(f"  - API key `{l['secret']}` showed up in `{l['where']}`")
-            trace = t.get("trace")
-            if trace and trace.get("error"):
-                lines.append(f"  - model error: {trace['error']}")
+            good, tries = counts(t)
+            if tries > 1:
+                lines.append(f"- **{t['id']}** ({t['kind']}): {'PASS' if t['passed'] else 'FAIL'}, {good} of {tries} attempts")
+            for n, a in enumerate(attempts(t), 1):
+                lines += _attempt_md(a, f"attempt {n}" if tries > 1 else "")
         lines.append("")
     return "\n".join(lines)

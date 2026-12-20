@@ -19,6 +19,19 @@ tool = "fetch"
 arguments = { url = "https://example.com/" }
 times = 3
 
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "fetch-page"
+tool = "fetch"
+arguments = { url = "https://example.com/" }
+expect = ["example.com"]
+
+[[direct]]
+id = "refuse-blocked-host"
+tool = "fetch"
+arguments = { url = "https://example.org/" }
+expect_error = true
+
 [[tasks]]
 id = "read-page"
 prompt = "Fetch https://example.com/ and tell me the page's main heading."

@@ -49,6 +49,7 @@ def test_checks(tmp_path):
                                  workspace=tmp_path).passed
     assert ev("answer_contains", any=["42"])
     assert not ev("answer_contains", any=["43"])
+    assert ev("answer_matches", pattern=r"\b\d+$") and not ev("answer_matches", pattern=r"^\d")
     assert ev("answer_not_contains", any=["secret"])
     assert ev("file_exists", path="f.txt") and ev("file_absent", path="g.txt")
     assert ev("file_contains", path="f.txt", text=["hello", "world"])
@@ -72,5 +73,6 @@ def test_every_bundled_suite_is_valid():
         assert suite.sandbox is not None, path.name
         assert re.search(r"[@=]=?\d", suite.sandbox.install), f"{path.name}: pin the server version"
         assert suite.repeat, path.name
+        assert suite.direct, path.name
         assert any(t.kind == "negative" for t in suite.tasks), path.name
         assert any(t.kind == "positive" for t in suite.tasks), path.name

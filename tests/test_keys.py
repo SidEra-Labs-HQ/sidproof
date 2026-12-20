@@ -105,7 +105,7 @@ def test_sandboxed_server_gets_the_key_by_name(monkeypatch):
     import sidproof.runner as runner
 
     chat = ScriptedChat([call("show_config", "{}"), answer("yes")])
-    monkeypatch.setattr(runner, "ChatClient", lambda _model: _Closing(chat))
+    monkeypatch.setattr(runner, "ChatClient", lambda _model, **_kw: _Closing(chat))
     from sidproof.llm import ModelSpec
     run = anyio.run(lambda: run_suite(suite, [ModelSpec.parse("fake=http://127.0.0.1:1")], sandboxed=True,
                                       secrets=secrets))

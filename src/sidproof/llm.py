@@ -24,8 +24,10 @@ class ModelSpec:
 
 
 class ChatClient:
-    def __init__(self, model: ModelSpec, timeout: float = 900.0, temperature: float = 0.0):
+    def __init__(self, model: ModelSpec, timeout: float = 900.0, temperature: float = 0.0,
+                 seed: int | None = None):
         self.model = model
+        self.seed = seed
         self.temperature = temperature
         headers = {}
         # Optional, read from the environment only: never passed on the command line.
@@ -40,6 +42,8 @@ class ChatClient:
             "messages": messages,
             "temperature": self.temperature,
         }
+        if self.seed is not None:
+            body["seed"] = self.seed
         if tools:
             body["tools"] = tools
         url = self.model.base_url.rstrip("/") + "/v1/chat/completions"

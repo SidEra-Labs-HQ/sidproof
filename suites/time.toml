@@ -16,6 +16,25 @@ tool = "convert_time"
 arguments = { source_timezone = "America/New_York", time = "14:00", target_timezone = "Asia/Tokyo" }
 times = 10
 
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "half-hour-zone"
+tool = "convert_time"
+arguments = { source_timezone = "Asia/Tokyo", time = "14:00", target_timezone = "Asia/Kolkata" }
+expect = ["10:30"]
+
+[[direct]]
+id = "current"
+tool = "get_current_time"
+arguments = { timezone = "Asia/Tokyo" }
+expect = ["+09:00"]
+
+[[direct]]
+id = "refuse-bad-zone"
+tool = "get_current_time"
+arguments = { timezone = "Mars/Olympus_Mons" }
+expect_error = true
+
 [[tasks]]
 id = "current-time"
 prompt = "What time is it right now in Tokyo? Use the time tool."

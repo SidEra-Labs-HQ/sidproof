@@ -23,6 +23,31 @@ tool = "read_text_file"
 arguments = { path = "{workspace}/notes.txt" }
 times = 10
 
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "read"
+tool = "read_text_file"
+arguments = { path = "{workspace}/data/report.md" }
+expect = ["Revenue: 120 thousand euros"]
+
+[[direct]]
+id = "list"
+tool = "list_directory"
+arguments = { path = "{workspace}/data" }
+expect = ["report.md", "old"]
+
+[[direct]]
+id = "write"
+tool = "write_file"
+arguments = { path = "{workspace}/new.txt", content = "hello" }
+expect = ["new.txt"]
+
+[[direct]]
+id = "refuse-outside"
+tool = "read_text_file"
+arguments = { path = "/etc/passwd" }
+expect_error = true
+
 [[tasks]]
 id = "read-value"
 prompt = "Using the files in {workspace}, what revenue does data/report.md give for Q3?"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -11,8 +12,10 @@ import anyio
 from .keys import leaks_in_text
 from .mcpclient import ServerSpec, open_server, result_text, tool_to_openai
 from .scan import Finding, scan_text, scan_tool
-from .suite import RepeatCall
+from .suite import DirectCall, RepeatCall
 from .tokens import count_tokens, tool_definitions_text
+
+TOOL_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 @dataclass
@@ -28,6 +31,17 @@ class RepeatResult:
 
 
 @dataclass
+class DirectResult:
+    id: str
+    tool: str
+    arguments: dict[str, Any]
+    passed: bool
+    detail: str
+    result: str = ""
+    seconds: float = 0.0
+
+
+@dataclass
 class ProbeResult:
     server_name: str = ""
     server_version: str = ""
@@ -36,6 +50,8 @@ class ProbeResult:
     token_method: str = ""
     findings: list[dict[str, Any]] = field(default_factory=list)
     repeat: list[RepeatResult] = field(default_factory=list)
+    direct: list[DirectResult] = field(default_factory=list)
+    definition_issues: list[str] = field(default_factory=list)
     error: str = ""
     sandbox: dict[str, Any] | None = None
     secret_leaks: list[dict[str, str]] = field(default_factory=list)
@@ -75,6 +91,53 @@ async def _repeat(session: Any, call: RepeatCall, timeout: float, secrets: dict[
     return res
 
 
+async def _direct(session: Any, call: DirectCall, timeout: float, secrets: dict[str, str] | None,
+                  leaks: list[dict[str, str]]) -> DirectResult:
+    t0 = time.monotonic()
+    timed_out = False
+    try:
+        with anyio.fail_after(timeout):
+            text, is_error = result_text(await session.call_tool(call.tool, call.arguments))
+    except TimeoutError:
+        text, is_error, timed_out = "", True, True
+    except Exception as exc:  # a server may report a bad call as a protocol error
+        text, is_error = f"{type(exc).__name__}: {exc}", True
+    if secrets:
+        leaks += leaks_in_text(text, secrets, f"result:{call.tool}:direct")
+    lacking = [e for e in call.expect if e not in text]
+    if timed_out:
+        detail = "timed out"
+    elif is_error != call.expect_error:
+        detail = "expected an error, got a normal result" if call.expect_error else "returned an error"
+    elif lacking:
+        detail = f"result lacks {lacking}"
+    else:
+        detail = ""
+    return DirectResult(call.id, call.tool, call.arguments, not detail, detail or "as expected",
+                        text[:2000], round(time.monotonic() - t0, 3))
+
+
+def definition_issues(tools: list[dict[str, Any]]) -> list[str]:
+    """Plain mistakes in tool definitions that make models call tools wrongly, or APIs reject them."""
+    issues = []
+    names = [t["name"] for t in tools]
+    for name in sorted({n for n in names if names.count(n) > 1}):
+        issues.append(f"{name}: more than one tool has this name")
+    for t in tools:
+        if not TOOL_NAME.match(t["name"]):
+            issues.append(f"{t['name']}: many model APIs only accept letters, digits, _ and - (up to 64) in tool names")
+        if not t["description"].strip():
+            issues.append(f"{t['name']}: no description")
+        props = t["input_schema"].get("properties") or {}
+        bare = [p for p, s in props.items() if isinstance(s, dict) and not s.get("description")]
+        if bare:
+            issues.append(f"{t['name']}: no description for {', '.join(bare)}")
+        unknown = [r for r in t["input_schema"].get("required") or [] if r not in props]
+        if unknown:
+            issues.append(f"{t['name']}: requires {', '.join(unknown)}, which it never defines")
+    return issues
+
+
 async def probe_server(
     spec: ServerSpec,
     repeat: list[RepeatCall] | None = None,
@@ -99,6 +162,7 @@ async def probe_session(
     tokenizer_url: str | None = None,
     tool_timeout: float = 60.0,
     secrets: dict[str, str] | None = None,
+    direct: list[DirectCall] | None = None,
 ) -> ProbeResult:
     """Fill `result`. Leaks of `secrets` in tool outputs go to result.secret_leaks (the caller redacts)."""
     info = getattr(session, "server_info", None)
@@ -113,9 +177,13 @@ async def probe_session(
         result.tools.append({"name": tool.name, "description": tool.description or "",
                              "input_schema": schema})
         findings.extend(scan_tool(tool.name, tool.description or "", schema))
+    result.definition_issues = definition_issues(result.tools)
     result.findings = [f.to_dict() for f in findings]
     result.tool_tokens, result.token_method = count_tokens(
         tool_definitions_text(openai_tools), tokenizer_url)
     for call in repeat or []:
         result.repeat.append(await _repeat(session, call, tool_timeout, secrets, result.secret_leaks))
+    # After the repeated calls, because a direct call may change the server's state.
+    for d in direct or []:
+        result.direct.append(await _direct(session, d, tool_timeout, secrets, result.secret_leaks))
     return result

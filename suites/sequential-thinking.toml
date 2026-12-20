@@ -17,6 +17,13 @@ tool = "sequentialthinking"
 arguments = { thought = "Step one: restate the problem.", nextThoughtNeeded = true, thoughtNumber = 1, totalThoughts = 3 }
 times = 5
 
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "record-thought"
+tool = "sequentialthinking"
+arguments = { thought = "Step two.", nextThoughtNeeded = false, thoughtNumber = 2, totalThoughts = 2 }
+expect = ["thoughtNumber", "nextThoughtNeeded"]
+
 [[tasks]]
 id = "multiply"
 prompt = "Use the sequential thinking tool to work out 17 times 23 step by step, then give the result."

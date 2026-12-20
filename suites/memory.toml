@@ -27,6 +27,30 @@ tool = "read_graph"
 arguments = {}
 times = 10
 
+# Called without a model: does the server itself give the right answer?
+[[direct]]
+id = "search"
+tool = "search_nodes"
+arguments = { query = "cello" }
+expect = ["Tomas"]
+
+[[direct]]
+id = "open"
+tool = "open_nodes"
+arguments = { names = ["Priya"] }
+expect = ["Allergic to peanuts"]
+
+[[direct]]
+id = "read-all"
+tool = "read_graph"
+expect = ["Lumen Bakery", "is married to"]
+
+[[direct]]
+id = "create"
+tool = "create_entities"
+arguments = { entities = [{ name = "Ada", entityType = "person", observations = ["Likes tea"] }] }
+expect = ["Ada"]
+
 [[tasks]]
 id = "recall-fact"
 prompt = "Check your memory: what is Priya allergic to?"

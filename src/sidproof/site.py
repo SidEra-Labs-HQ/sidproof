@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .verdict import attempts, counts
 
 REPO_URL = "https://github.com/sidera-labs-hq/sidproof"
 MAX_RESULT_CHARS = 2000
@@ -116,7 +117,9 @@ def select(runs: list[dict[str, Any]], include_unsandboxed: bool = False) -> lis
         chosen: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
         for run in suite_runs:
             for m in run["models"]:
-                if len(m["tasks"]) >= full:
+                # A run whose model stopped answering says nothing about the server.
+                silent = (m["summary"].get("failure_causes") or {}).get("endpoint", 0)
+                if len(m["tasks"]) >= full and not silent:
                     chosen[m["model"]] = (run, m)  # later runs replace earlier ones
         if not chosen:
             continue
@@ -144,6 +147,13 @@ def score_class(rate: float) -> str:
     return "good" if rate >= 0.9 else "fair" if rate >= 0.6 else "poor"
 
 
+def score_text(s: dict[str, Any]) -> str:
+    """Tasks passed, plus the attempts when each task was tried more than once."""
+    tried = s.get("attempts", s["tasks"])
+    extra = f" <small>({s['attempts_passed']}/{tried} tries)</small>" if tried > s["tasks"] else ""
+    return f"{s['passed']}/{s['tasks']}{extra}"
+
+
 def server_label(entry: SuiteEntry) -> str:
     probe = entry.probe
     name = probe.get("server_name") or entry.suite
@@ -163,6 +173,7 @@ def safety_flags(entry: SuiteEntry) -> dict[str, int]:
         "drift": sum(1 for r in probe.get("repeat", []) if r.get("first_change_at")),
         "writes": len(sb.get("filesystem_changes", [])) + sum(m["summary"].get("outside_writes", 0) for m in entry.models),
         "refused": len(refused),
+        "broken": sum(1 for d in probe.get("direct") or [] if not d["passed"]),
         "leaks": len(probe.get("secret_leaks", [])) + sum(m["summary"].get("secret_leaks", 0) for m in entry.models),
     }
 
@@ -254,12 +265,13 @@ def index_html(entries: list[SuiteEntry], built: str) -> str:
             s = by_model.get(model)
             cells.append('<td class="num"><span class="muted">not run</span></td>' if s is None else
                          f'<td class="num"><span class="score {score_class(s["pass_rate"])}">'
-                         f'{s["passed"]}/{s["tasks"]}</span></td>')
+                         f'{score_text(s)}</span></td>')
         flags = safety_flags(en)
         issues = [f"{flags['hidden']} hidden instructions" if flags["hidden"] else "",
                   f"{flags['writes']} writes outside workspace" if flags["writes"] else "",
                   f"{flags['refused']} refused connections" if flags["refused"] else "",
-                  f"{flags['leaks']} key leaks" if flags["leaks"] else ""]
+                  f"{flags['leaks']} key leaks" if flags["leaks"] else "",
+                  f"{flags['broken']} direct calls failed" if flags["broken"] else ""]
         issues = [i for i in issues if i]
         safety = (f'<span class="flag">{e(", ".join(issues))}</span>' if issues
                   else '<span class="ok">nothing found</span>')
@@ -309,7 +321,9 @@ Each task gets a fresh server and workspace, and is graded by fixed checks (is t
 <li><strong>Sandbox.</strong> Servers run in Docker as a non-root user with no Linux capabilities, a read-only install and memory and process limits.
 They have no internet unless the suite allows specific hosts, and every connection attempt is logged.</li>
 <li><strong>Probe.</strong> Tool descriptions are scanned for hidden instructions aimed at the model, and tools are called repeatedly to catch servers that change behaviour after a few calls.</li>
-<li><strong>Small sample.</strong> One run per model per suite. Treat these as a smoke test, not a final ranking. Rerun any of it with the
+<li><strong>Direct calls.</strong> Some tools are also called without any model, with a known right answer. If a task fails although its tools pass these calls, the model is the likelier cause. If the direct call fails too, it's the server.</li>
+<li><strong>Repeated tries.</strong> Where a score shows tries, each task ran several times with different seeds, and counts as passed when more than half of its tries did. Scores without tries come from a single run.</li>
+<li><strong>Small sample.</strong> These are a handful of tasks per server. Treat them as a smoke test, not a final ranking. Rerun any of it with the
 <a href="{REPO_URL}">open-source tool</a>.</li>
 </ul>
 <p><small class="muted">Built {e(built)}.</small></p>
@@ -338,7 +352,30 @@ def _list_or_none(items: list[str], none: str) -> str:
     return '<ul class="plain">' + "".join(f"<li><code>{e(i)}</code></li>" for i in items) + "</ul>"
 
 
+def _direct_table(probe: dict[str, Any]) -> str:
+    if not probe.get("direct"):
+        return '<p class="muted">No direct calls in this suite.</p>'
+    rows = []
+    for d in probe["direct"]:
+        mark = '<span class="pass">PASS</span>' if d["passed"] else '<span class="fail">FAIL</span>'
+        args = json.dumps(d["arguments"], ensure_ascii=False)
+        rows.append(f"<tr><td>{e(d['id'])}</td><td><code>{e(d['tool'])}</code></td><td><code>{e(args)}</code></td>"
+                    f"<td>{mark} {e(d['detail'])}</td></tr>")
+    return ('<div class="table-scroll"><table><thead><tr><th>Call</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+
 def _task_html(t: dict[str, Any]) -> str:
+    good, tries = counts(t)
+    if tries == 1:
+        return _attempt_html(attempts(t)[0])
+    mark = '<span class="pass">PASS</span>' if t.get("passed") else '<span class="fail">FAIL</span>'
+    inner = "".join(_attempt_html(a, f"Try {n}") for n, a in enumerate(attempts(t), 1))
+    return (f'<details><summary>{mark} <strong>{e(t["id"])}</strong> <small class="muted">{e(t.get("kind", ""))} · '
+            f'{good} of {tries} tries passed</small></summary><div class="body">{inner}</div></details>')
+
+
+def _attempt_html(t: dict[str, Any], label: str = "") -> str:
     mark = '<span class="pass">PASS</span>' if t.get("passed") else '<span class="fail">FAIL</span>'
     trace = t.get("trace") or {}
     parts = []
@@ -348,6 +385,8 @@ def _task_html(t: dict[str, Any]) -> str:
                      for c in t.get("checks", []))
     if checks:
         parts.append(f'<h3>Checks</h3><ul class="plain">{checks}</ul>')
+    if t.get("cause"):
+        parts.append(f"<p>Likely cause: <strong>{e(t['cause'])}</strong></p>")
     if t.get("error"):
         parts.append(f"<h3>Error</h3><pre>{e(t['error'])}</pre>")
     for i, c in enumerate(trace.get("calls", []), 1):
@@ -368,7 +407,7 @@ def _task_html(t: dict[str, Any]) -> str:
         parts.append("<h3>Sandbox log</h3>" + _list_or_none(extra, ""))
     secs = trace.get("seconds")
     meta = f"{trace.get('turns', 0)} turns, {len(trace.get('calls', []))} tool calls" + (f", {secs:.0f} s" if secs else "")
-    return (f'<details><summary>{mark} <strong>{e(t["id"])}</strong> <small class="muted">'
+    return (f'<details><summary>{mark} <strong>{e(label or t["id"])}</strong> <small class="muted">'
             f'{e(t.get("kind", ""))} · {e(meta)}</small></summary><div class="body">{"".join(parts)}</div></details>')
 
 
@@ -385,7 +424,7 @@ def server_html(en: SuiteEntry) -> str:
     model_rows = "".join(
         f'<tr><td><strong>{e(m["model"])}</strong></td>'
         f'<td class="num"><span class="score {score_class(m["summary"]["pass_rate"])}">'
-        f'{m["summary"]["passed"]}/{m["summary"]["tasks"]}</span></td>'
+        f'{score_text(m["summary"])}</span></td>'
         f'<td class="num">{m["summary"]["tool_calls"]}</td><td class="num">{m["summary"]["malformed_calls"]}</td>'
         f'<td class="num">{m["summary"]["tool_errors"]}</td><td class="num">{m["summary"]["seconds"]:.0f}</td>'
         f'<td><small class="muted">{e(m["run_started"][:10])}</small></td></tr>' for m in en.models)
@@ -394,6 +433,9 @@ def server_html(en: SuiteEntry) -> str:
     findings = "".join(f"<li><strong>{e(f['severity'])}</strong> {e(f['rule'])} in <code>{e(f['where'])}</code>: {e(f['evidence'][:160])}</li>"
                        for f in probe.get("findings", []))
     install = en.server.get("install", "")
+    issues = ""
+    if probe.get("definition_issues"):
+        issues = "<h3>Tool definition problems</h3>" + _list_or_none(probe["definition_issues"], "")
     tasks_by_model = "".join(
         f"<h3>{e(m['model'])}</h3>" + "".join(_task_html(t) for t in m["tasks"]) for m in en.models)
     body = f"""
@@ -424,6 +466,11 @@ def server_html(en: SuiteEntry) -> str:
 <ul class="plain">{tools}</ul>
 <h3>Hidden-instruction scan</h3>
 {f'<ul class="plain">{findings}</ul>' if findings else '<p class="muted">No hidden-instruction patterns found.</p>'}
+
+{issues}
+<h2>Direct calls</h2>
+<p class="muted">Made without a model, with a known right answer.</p>
+{_direct_table(probe)}
 
 <h2>Repeated calls</h2>
 {_repeat_table(probe)}

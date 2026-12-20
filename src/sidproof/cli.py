@@ -1,4 +1,4 @@
-"""Command line: `sidproof probe` and `sidproof run`."""
+"""Command line: `sidproof probe`, `run`, `compare`, `init` and `site`."""
 
 from __future__ import annotations
 
@@ -109,7 +109,17 @@ def cmd_probe(args: argparse.Namespace) -> int:
         jp, mp = _write(Path(args.out), f"probe-{_slug(name)}", data, md)
         print(f"wrote {jp} and {mp}", file=sys.stderr)
     print(md)
-    return 1 if result.error else 0
+    if result.error:
+        return 1
+    if args.strict:
+        bad = [f"direct call {d['id']}: {d['detail']}" for d in data["direct"] if not d["passed"]]
+        bad += [f"{f['rule']} in {f['where']}" for f in data["findings"] if f["severity"] == "high"]
+        bad += [f"{f['rule']} in {f['where']}" for r in data["repeat"] for f in r["findings"]]
+        bad += [f"exposed the key {leak['secret']}" for leak in data["secret_leaks"]]
+        for line in bad:
+            print(f"strict: {line}", file=sys.stderr)
+        return 1 if bad else 0
+    return 0
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -127,12 +137,51 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     tokenizer = args.tokenizer or (models[0].base_url if models else None)
     run = anyio.run(lambda: run_suite(suite, models, sandboxed=sandboxed, tokenizer_url=tokenizer, only=args.task or None,
-                                      keep=args.keep, progress=progress, secrets=secrets))
+                                      keep=args.keep, progress=progress, secrets=secrets,
+                                      runs=args.runs, temperature=args.temperature))
     md = run_markdown(run)
     stem = f"{_slug(suite.name)}-{run['started'][:19].replace(':', '').replace('-', '')}"
     jp, mp = _write(Path(args.out), stem, run, md)
     print(md)
     print(f"wrote {jp} and {mp}", file=sys.stderr)
+    silent = [m["model"] for m in run["models"] if m["summary"]["failure_causes"]["endpoint"]]
+    if silent:
+        print(f"{', '.join(silent)} gave no answer to at least one task: check its server. Those failures say "
+              "nothing about the MCP server.", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    from .verdict import compare_markdown, compare_runs
+
+    try:
+        base, new = (json.loads(Path(p).read_text(encoding="utf-8")) for p in (args.baseline, args.new))
+        result = compare_runs(base, new)
+    except (OSError, ValueError) as exc:
+        print(f"can't compare: {exc}", file=sys.stderr)
+        return 2
+    md = compare_markdown(result)
+    if args.markdown:
+        Path(args.markdown).write_text(md, encoding="utf-8")
+    print(md)
+    return 0 if result["ok"] else 1
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    from .starter import starter_suite
+
+    try:
+        text = starter_suite(args.package, command=args.command_name)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    out = Path(args.out)
+    if out.exists():
+        print(f"{out} already exists; not overwriting it", file=sys.stderr)
+        return 2
+    out.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {out}. Next: sidproof probe --suite {out}")
     return 0
 
 
@@ -151,6 +200,13 @@ def cmd_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def _positive(text: str) -> int:
+    n = int(text)
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return n
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sidproof", description="Does this MCP server actually work?")
     parser.add_argument("--version", action="version", version=f"sidproof {__version__}")
@@ -167,6 +223,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--secret", action="append", metavar="NAME",
                    help="pass this environment variable to the server as an API key (repeatable); "
                         "its value is kept out of all output")
+    p.add_argument("--strict", action="store_true",
+                   help="exit 1 when a direct call fails, a key leaks or hidden instructions are found (no model needed)")
     p.add_argument("command", nargs=argparse.REMAINDER, help="-- server command and args")
     p.set_defaults(func=cmd_probe)
 
@@ -174,6 +232,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("suite", help="suite file (TOML)")
     r.add_argument("--model", action="append", required=True,
                    help="name=URL of an OpenAI-compatible server, e.g. qwen3.5-4b=http://127.0.0.1:8089")
+    r.add_argument("--runs", type=_positive, default=1, metavar="N",
+                   help="attempts per task; more than 1 shows how reliable each result is")
+    r.add_argument("--temperature", type=float, help="model temperature (default: 0, or 0.4 with --runs above 1)")
     r.add_argument("--task", action="append", help="run only this task id (repeatable)")
     r.add_argument("--tokenizer", help="llama-server URL for exact token counts (default: first model)")
     r.add_argument("--out", default="results", help="folder for JSON and Markdown output")
@@ -186,6 +247,18 @@ def main(argv: list[str] | None = None) -> int:
                         "its value is kept out of all output")
     r.add_argument("--keep", action="store_true", help="keep each task's workspace for inspection")
     r.set_defaults(func=cmd_run)
+
+    c = sub.add_parser("compare", help="compare a run with a saved one; exit 1 if it got worse")
+    c.add_argument("baseline", help="run JSON to compare against")
+    c.add_argument("new", help="run JSON to judge")
+    c.add_argument("--markdown", metavar="FILE", help="also write the comparison here")
+    c.set_defaults(func=cmd_compare)
+
+    i = sub.add_parser("init", help="write a starter suite for a server on npm or PyPI")
+    i.add_argument("package", help="pinned package, e.g. npm:@scope/server@1.2.3 or pypi:some-server==1.2.3")
+    i.add_argument("--command", dest="command_name", help="the server's command, if it differs from the package name")
+    i.add_argument("--out", default="suite.toml", help="file to write (default: suite.toml)")
+    i.set_defaults(func=cmd_init)
 
     w = sub.add_parser("site", help="build the static leaderboard pages from run results")
     w.add_argument("results", nargs="?", default="results", help="folder of run JSON files (default: results)")

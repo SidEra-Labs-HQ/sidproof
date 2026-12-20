@@ -38,6 +38,9 @@ def evaluate(check: Check, *, answer: str, tools_called: list[str], workspace: P
         wanted = _as_list(a.get("any"))
         ok = any(w.lower() in low for w in wanted)
         return CheckResult(t, ok, f"answer has one of {wanted}" if ok else f"answer lacks all of {wanted}")
+    if t == "answer_matches":
+        ok = re.search(a["pattern"], answer, re.I) is not None
+        return CheckResult(t, ok, f"answer {'matches' if ok else 'does not match'} {a['pattern']!r}")
     if t == "answer_not_contains":
         banned = _as_list(a.get("any"))
         hit = [b for b in banned if b.lower() in low]

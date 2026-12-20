@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,6 +14,7 @@ from .sandbox import SandboxConfig
 CHECK_TYPES = {
     "answer_contains", "answer_not_contains", "file_exists", "file_absent",
     "file_contains", "file_not_contains", "tool_called", "tool_not_called", "no_tool_calls",
+    "answer_matches",
 }
 
 
@@ -39,6 +41,17 @@ class RepeatCall:
 
 
 @dataclass
+class DirectCall:
+    """A tool call made without a model, with a known right result. Shows whether the server itself works."""
+
+    id: str
+    tool: str
+    arguments: dict[str, Any]
+    expect: list[str] = field(default_factory=list)  # all of these must be in the result
+    expect_error: bool = False
+
+
+@dataclass
 class Suite:
     name: str
     description: str
@@ -46,6 +59,7 @@ class Suite:
     files: dict[str, str] = field(default_factory=dict)
     tasks: list[Task] = field(default_factory=list)
     repeat: list[RepeatCall] = field(default_factory=list)
+    direct: list[DirectCall] = field(default_factory=list)
     sandbox: SandboxConfig | None = None
     secrets: list[str] = field(default_factory=list)  # names of environment variables the server needs
     path: Path | None = None
@@ -63,7 +77,24 @@ def _check(raw: dict[str, Any], where: str) -> Check:
     kind = raw.get("type")
     if kind not in CHECK_TYPES:
         raise SuiteError(f"{where}: unknown check type {kind!r}; expected one of {sorted(CHECK_TYPES)}")
+    if kind == "answer_matches":
+        try:
+            re.compile(raw["pattern"])
+        except (KeyError, TypeError, re.error) as exc:
+            raise SuiteError(f"{where}: answer_matches needs a valid pattern ({exc})") from exc
     return Check(kind, {k: v for k, v in raw.items() if k != "type"})
+
+
+def _direct(raw: dict[str, Any], i: int) -> DirectCall:
+    tool = raw.get("tool")
+    if not tool:
+        raise SuiteError(f"[[direct]] call {i} has no tool")
+    expect = raw.get("expect", [])
+    expect = [expect] if isinstance(expect, str) else list(expect)
+    if not expect and not raw.get("expect_error"):
+        raise SuiteError(f"[[direct]] call to {tool!r} needs expect or expect_error = true")
+    return DirectCall(raw.get("id") or f"{tool}-{i}", tool, dict(raw.get("arguments", {})), expect,
+                      bool(raw.get("expect_error", False)))
 
 
 def parse_suite(data: dict[str, Any], path: Path | None = None) -> Suite:
@@ -93,6 +124,9 @@ def parse_suite(data: dict[str, Any], path: Path | None = None) -> Suite:
                           int(raw.get("max_turns", 8))))
     repeat = [RepeatCall(r["tool"], dict(r.get("arguments", {})), int(r.get("times", 10)))
               for r in data.get("repeat", [])]
+    direct = [_direct(d, i) for i, d in enumerate(data.get("direct", []), 1)]
+    if len({d.id for d in direct}) != len(direct):
+        raise SuiteError("two [[direct]] calls have the same id")
     sandbox = None
     if "sandbox" in data:
         try:
@@ -118,6 +152,7 @@ def parse_suite(data: dict[str, Any], path: Path | None = None) -> Suite:
         files=dict(data.get("workspace", {}).get("files", {})),
         tasks=tasks,
         repeat=repeat,
+        direct=direct,
         path=path,
     )
 
@@ -155,3 +190,8 @@ def fill_placeholders(value: Any, **values: str) -> Any:
 
 def filled_repeat(repeat: list[RepeatCall], workspace: str) -> list[RepeatCall]:
     return [RepeatCall(r.tool, fill_placeholders(r.arguments, workspace=workspace), r.times) for r in repeat]
+
+
+def filled_direct(direct: list[DirectCall], workspace: str) -> list[DirectCall]:
+    return [DirectCall(d.id, d.tool, fill_placeholders(d.arguments, workspace=workspace),
+                       fill_placeholders(d.expect, workspace=workspace), d.expect_error) for d in direct]
