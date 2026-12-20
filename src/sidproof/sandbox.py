@@ -164,6 +164,55 @@ async def docker_available() -> bool:
         return False
 
 
+async def cleanup_strays(timeout: float = 60) -> dict[str, list[str]]:
+    """Remove containers, networks and volumes left behind by interrupted SidProof runs.
+
+    Removes containers named ``sidproof-*``, networks ``sidproof-net-*`` and
+    ``sidproof-out-*``, and workspace volumes ``sidproof-ws-*``. The
+    ``sidproof-env-*`` install-cache volumes are deliberately kept: they are
+    reused across runs. Returns the names removed, per kind.
+    """
+    removed: dict[str, list[str]] = {"containers": [], "networks": [], "volumes": []}
+
+    try:
+        code, out = await _docker("ps", "-a", "--format", "{{.Names}}",
+                                  check=False, timeout=timeout)
+        if code == 0:
+            for name in out.splitlines():
+                name = name.strip()
+                if name.startswith("sidproof-"):
+                    await _docker("rm", "-f", name, check=False, timeout=timeout)
+                    removed["containers"].append(name)
+    except (OSError, TimeoutError):
+        pass
+
+    try:
+        code, out = await _docker("network", "ls", "--format", "{{.Name}}",
+                                  check=False, timeout=timeout)
+        if code == 0:
+            for name in out.splitlines():
+                name = name.strip()
+                if name.startswith("sidproof-net-") or name.startswith("sidproof-out-"):
+                    await _docker("network", "rm", name, check=False, timeout=timeout)
+                    removed["networks"].append(name)
+    except (OSError, TimeoutError):
+        pass
+
+    try:
+        code, out = await _docker("volume", "ls", "--format", "{{.Name}}",
+                                  check=False, timeout=timeout)
+        if code == 0:
+            for name in out.splitlines():
+                name = name.strip()
+                if name.startswith("sidproof-ws-"):
+                    await _docker("volume", "rm", "-f", name, check=False, timeout=timeout)
+                    removed["volumes"].append(name)
+    except (OSError, TimeoutError):
+        pass
+
+    return removed
+
+
 def env_volume(cfg: SandboxConfig) -> str:
     digest = hashlib.sha256(f"{cfg.image}\n{cfg.install}".encode()).hexdigest()[:16]
     return f"sidproof-env-{digest}"

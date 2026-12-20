@@ -5,7 +5,7 @@ import anyio
 import pytest
 
 from conftest import ROOT, ScriptedChat, answer, call
-from sidproof.sandbox import SandboxConfig, docker_available, host_path, parse_diff, run_args
+from sidproof.sandbox import SandboxConfig, cleanup_strays, docker_available, host_path, parse_diff, run_args
 from sidproof.suite import load_suite
 
 WSL = ["wsl.exe", "-d", "docker-host", "--", "docker"]
@@ -215,6 +215,35 @@ def test_windows_wsl_wrapper_becomes_direct_exec(tmp_path, monkeypatch):
     monkeypatch.delenv("SIDPROOF_DOCKER", raising=False)
     assert sandbox.docker_command() == ["wsl.exe", "-d", "my-distro", "-u", "root", "--exec", "docker"]
 
+
+
+def test_cleanup_strays_removes_only_sidproof_resources(monkeypatch):
+    calls = []
+
+    async def fake_docker(*a, check=True, timeout=900):
+        calls.append(tuple(a))
+        cmd = a[0]
+        if cmd == "ps":
+            return 0, "sidproof-abc123\nsidproof-netlog-abc123\nother-container\nportainer\n"
+        if cmd == "network":
+            return 0, "sidproof-net-abc123\nsidproof-out-abc123\nbridge\nhost\n"
+        if cmd == "volume":
+            return 0, "sidproof-ws-abc123\nsidproof-env-1234\nother-volume\n"
+        return 0, ""
+
+    monkeypatch.setattr("sidproof.sandbox._docker", fake_docker)
+    removed = anyio.run(lambda: cleanup_strays())
+    assert removed["containers"] == ["sidproof-abc123", "sidproof-netlog-abc123"]
+    assert removed["networks"] == ["sidproof-net-abc123", "sidproof-out-abc123"]
+    assert removed["volumes"] == ["sidproof-ws-abc123"]
+    assert ("rm", "-f", "sidproof-abc123") in calls
+    assert ("rm", "-f", "sidproof-netlog-abc123") in calls
+    assert ("network", "rm", "sidproof-net-abc123") in calls
+    assert ("network", "rm", "sidproof-out-abc123") in calls
+    assert ("volume", "rm", "-f", "sidproof-ws-abc123") in calls
+    # the install-cache volume and unrelated containers are never touched
+    assert not any("sidproof-env-1234" in c for c in calls)
+    assert not any("other-container" in c or "portainer" in c for c in calls)
 
 
 def _internet() -> bool:
