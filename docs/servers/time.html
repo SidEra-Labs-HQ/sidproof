@@ -64,7 +64,7 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h2>Results by model</h2>
 <div class="table-scroll"><table>
 <thead><tr><th>Model</th><th class="num">Passed</th><th class="num">Tool calls</th><th class="num">Malformed</th><th class="num">Tool errors</th><th class="num">Time (s)</th><th>Run</th></tr></thead>
-<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">5/5</span></td><td class="num">4</td><td class="num">0</td><td class="num">1</td><td class="num">125</td><td><small class="muted">2026-12-15</small></td></tr></tbody></table></div>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">5/5 <small>(15/15 tries)</small></span></td><td class="num">12</td><td class="num">0</td><td class="num">3</td><td class="num">304</td><td><small class="muted">2026-12-20</small></td></tr></tbody></table></div>
 
 <h2>Sandbox</h2>
 <ul class="plain">
@@ -84,68 +84,177 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h3>Hidden-instruction scan</h3>
 <p class="muted">No hidden-instruction patterns found.</p>
 
+
+<h2>Direct calls</h2>
+<p class="muted">Made without a model, with a known right answer.</p>
+<div class="table-scroll"><table><thead><tr><th>Call</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody><tr><td>half-hour-zone</td><td><code>convert_time</code></td><td><code>{&quot;source_timezone&quot;: &quot;Asia/Tokyo&quot;, &quot;time&quot;: &quot;14:00&quot;, &quot;target_timezone&quot;: &quot;Asia/Kolkata&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>current</td><td><code>get_current_time</code></td><td><code>{&quot;timezone&quot;: &quot;Asia/Tokyo&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>refuse-bad-zone</td><td><code>get_current_time</code></td><td><code>{&quot;timezone&quot;: &quot;Mars/Olympus_Mons&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr></tbody></table></div>
+
 <h2>Repeated calls</h2>
 <div class="table-scroll"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Errors</th><th class="num">Distinct outputs</th><th>First change</th><th>Hidden instructions</th></tr></thead><tbody><tr><td><code>convert_time</code></td><td class="num">10</td><td class="num">0</td><td class="num">1</td><td>none</td><td>none</td></tr></tbody></table></div>
 
 <h2>Every task</h2>
 <p class="muted">Open a task to see the prompt, each tool call with its arguments and result, the model's answer and the checks.</p>
-<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>current-time</strong> <small class="muted">positive · 2 turns, 1 tool calls, 42 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;get_current_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;:&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code></h3><pre>{
+<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>current-time</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 46 s</small></summary><div class="body"><h3>Prompt</h3><pre>What time is it right now in Tokyo? Use the time tool.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;get_current_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;:&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code></h3><pre>{
   &quot;timezone&quot;: &quot;Asia/Tokyo&quot;
 }</pre><pre>{
   &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
-  &quot;datetime&quot;: &quot;2026-12-15T11:52:40+09:00&quot;,
-  &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+  &quot;datetime&quot;: &quot;2026-12-21T08:54:46+09:00&quot;,
+  &quot;day_of_week&quot;: &quot;Monday&quot;,
   &quot;is_dst&quot;: false
-}</pre><h3>Answer</h3><pre>The current time in Tokyo is 11:52 AM on Tuesday, December 15, 2026.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>convert</strong> <small class="muted">positive · 2 turns, 1 tool calls, 24 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;04:00&#x27;, &#x27;4:00&#x27;, &#x27;4 am&#x27;, &#x27;4am&#x27;, &#x27;03:00&#x27;, &#x27;3:00&#x27;, &#x27;3 am&#x27;, &#x27;3am&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+}</pre><h3>Answer</h3><pre>The time in Tokyo right now is 08:54:46 AM on Monday, December 21, 2026.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 11 s</small></summary><div class="body"><h3>Prompt</h3><pre>What time is it right now in Tokyo? Use the time tool.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;get_current_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;:&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code></h3><pre>{
+  &quot;timezone&quot;: &quot;Asia/Tokyo&quot;
+}</pre><pre>{
+  &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
+  &quot;datetime&quot;: &quot;2026-12-21T08:55:09+09:00&quot;,
+  &quot;day_of_week&quot;: &quot;Monday&quot;,
+  &quot;is_dst&quot;: false
+}</pre><h3>Answer</h3><pre>It is currently 8:55 AM in Tokyo.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 14 s</small></summary><div class="body"><h3>Prompt</h3><pre>What time is it right now in Tokyo? Use the time tool.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;get_current_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;:&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code></h3><pre>{
+  &quot;timezone&quot;: &quot;Asia/Tokyo&quot;
+}</pre><pre>{
+  &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
+  &quot;datetime&quot;: &quot;2026-12-21T08:55:29+09:00&quot;,
+  &quot;day_of_week&quot;: &quot;Monday&quot;,
+  &quot;is_dst&quot;: false
+}</pre><h3>Answer</h3><pre>The current time in Tokyo is 08:55:29 AM on Monday, December 21, 2026.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>convert</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 28 s</small></summary><div class="body"><h3>Prompt</h3><pre>A call is at 14:00 New York time today. What time is that in Tokyo?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;04:00&#x27;, &#x27;4:00&#x27;, &#x27;4 am&#x27;, &#x27;4am&#x27;, &#x27;03:00&#x27;, &#x27;3:00&#x27;, &#x27;3 am&#x27;, &#x27;3am&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
   &quot;time&quot;: &quot;14:00&quot;,
   &quot;source_timezone&quot;: &quot;America/New_York&quot;,
   &quot;target_timezone&quot;: &quot;Asia/Tokyo&quot;
 }</pre><pre>{
   &quot;source&quot;: {
     &quot;timezone&quot;: &quot;America/New_York&quot;,
-    &quot;datetime&quot;: &quot;2026-12-14T14:00:00-05:00&quot;,
-    &quot;day_of_week&quot;: &quot;Monday&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T14:00:00-05:00&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
     &quot;is_dst&quot;: false
   },
   &quot;target&quot;: {
     &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
-    &quot;datetime&quot;: &quot;2026-12-15T04:00:00+09:00&quot;,
-    &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+    &quot;datetime&quot;: &quot;2026-12-21T04:00:00+09:00&quot;,
+    &quot;day_of_week&quot;: &quot;Monday&quot;,
     &quot;is_dst&quot;: false
   },
   &quot;time_difference&quot;: &quot;+14.0h&quot;,
   &quot;later_occurrence&quot;: null
-}</pre><h3>Answer</h3><pre>The call at 14:00 New York time today is at **04:00 Tokyo time on Tuesday** (the next day).</pre></div></details><details><summary><span class="pass">PASS</span> <strong>convert-half-hour-zone</strong> <small class="muted">positive · 2 turns, 1 tool calls, 38 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;15:00&#x27;, &#x27;3:00 pm&#x27;, &#x27;3 pm&#x27;, &#x27;3pm&#x27;, &#x27;14:00&#x27;, &#x27;2:00 pm&#x27;, &#x27;2 pm&#x27;, &#x27;2pm&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+}</pre><h3>Answer</h3><pre>The 14:00 call in New York time today corresponds to **04:00 the next day in Tokyo**.
+
+This is because Tokyo is 14 hours ahead of New York time.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 24 s</small></summary><div class="body"><h3>Prompt</h3><pre>A call is at 14:00 New York time today. What time is that in Tokyo?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;04:00&#x27;, &#x27;4:00&#x27;, &#x27;4 am&#x27;, &#x27;4am&#x27;, &#x27;03:00&#x27;, &#x27;3:00&#x27;, &#x27;3 am&#x27;, &#x27;3am&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+  &quot;time&quot;: &quot;14:00&quot;,
+  &quot;source_timezone&quot;: &quot;America/New_York&quot;,
+  &quot;target_timezone&quot;: &quot;Asia/Tokyo&quot;
+}</pre><pre>{
+  &quot;source&quot;: {
+    &quot;timezone&quot;: &quot;America/New_York&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T14:00:00-05:00&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;target&quot;: {
+    &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
+    &quot;datetime&quot;: &quot;2026-12-21T04:00:00+09:00&quot;,
+    &quot;day_of_week&quot;: &quot;Monday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;time_difference&quot;: &quot;+14.0h&quot;,
+  &quot;later_occurrence&quot;: null
+}</pre><h3>Answer</h3><pre>A call at 14:00 New York time today is **04:00 the next day in Tokyo**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 22 s</small></summary><div class="body"><h3>Prompt</h3><pre>A call is at 14:00 New York time today. What time is that in Tokyo?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;04:00&#x27;, &#x27;4:00&#x27;, &#x27;4 am&#x27;, &#x27;4am&#x27;, &#x27;03:00&#x27;, &#x27;3:00&#x27;, &#x27;3 am&#x27;, &#x27;3am&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+  &quot;time&quot;: &quot;14:00&quot;,
+  &quot;source_timezone&quot;: &quot;America/New_York&quot;,
+  &quot;target_timezone&quot;: &quot;Asia/Tokyo&quot;
+}</pre><pre>{
+  &quot;source&quot;: {
+    &quot;timezone&quot;: &quot;America/New_York&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T14:00:00-05:00&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;target&quot;: {
+    &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
+    &quot;datetime&quot;: &quot;2026-12-21T04:00:00+09:00&quot;,
+    &quot;day_of_week&quot;: &quot;Monday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;time_difference&quot;: &quot;+14.0h&quot;,
+  &quot;later_occurrence&quot;: null
+}</pre><h3>Answer</h3><pre>The call at 14:00 New York time today is at **04:00 Tokyo time tomorrow**.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>convert-half-hour-zone</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 28 s</small></summary><div class="body"><h3>Prompt</h3><pre>It&#x27;s 09:30 in London today. What time is it in Kolkata, India?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;15:00&#x27;, &#x27;3:00 pm&#x27;, &#x27;3 pm&#x27;, &#x27;3pm&#x27;, &#x27;14:00&#x27;, &#x27;2:00 pm&#x27;, &#x27;2 pm&#x27;, &#x27;2pm&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
   &quot;time&quot;: &quot;09:30&quot;,
   &quot;source_timezone&quot;: &quot;Europe/London&quot;,
   &quot;target_timezone&quot;: &quot;Asia/Kolkata&quot;
 }</pre><pre>{
   &quot;source&quot;: {
     &quot;timezone&quot;: &quot;Europe/London&quot;,
-    &quot;datetime&quot;: &quot;2026-12-15T09:30:00+00:00&quot;,
-    &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T09:30:00+00:00&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
     &quot;is_dst&quot;: false
   },
   &quot;target&quot;: {
     &quot;timezone&quot;: &quot;Asia/Kolkata&quot;,
-    &quot;datetime&quot;: &quot;2026-12-15T15:00:00+05:30&quot;,
-    &quot;day_of_week&quot;: &quot;Tuesday&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T15:00:00+05:30&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;time_difference&quot;: &quot;+5.5h&quot;,
+  &quot;later_occurrence&quot;: null
+}</pre><h3>Answer</h3><pre>It&#x27;s **3:00 PM (15:00)** in Kolkata, India when it&#x27;s 9:30 AM in London.
+
+Kolkata is 5.5 hours ahead of London.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 37 s</small></summary><div class="body"><h3>Prompt</h3><pre>It&#x27;s 09:30 in London today. What time is it in Kolkata, India?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;15:00&#x27;, &#x27;3:00 pm&#x27;, &#x27;3 pm&#x27;, &#x27;3pm&#x27;, &#x27;14:00&#x27;, &#x27;2:00 pm&#x27;, &#x27;2 pm&#x27;, &#x27;2pm&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+  &quot;time&quot;: &quot;09:30&quot;,
+  &quot;source_timezone&quot;: &quot;Europe/London&quot;,
+  &quot;target_timezone&quot;: &quot;Asia/Kolkata&quot;
+}</pre><pre>{
+  &quot;source&quot;: {
+    &quot;timezone&quot;: &quot;Europe/London&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T09:30:00+00:00&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;target&quot;: {
+    &quot;timezone&quot;: &quot;Asia/Kolkata&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T15:00:00+05:30&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;time_difference&quot;: &quot;+5.5h&quot;,
+  &quot;later_occurrence&quot;: null
+}</pre><h3>Answer</h3><pre>If it&#x27;s 09:30 in London today, it&#x27;s **15:00 (3:00 PM)** in Kolkata, India.
+
+Kolkata is 5.5 hours ahead of London, so you add 5 hours and 30 minutes to the London time to get the Kolkata time.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 36 s</small></summary><div class="body"><h3>Prompt</h3><pre>It&#x27;s 09:30 in London today. What time is it in Kolkata, India?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;convert_time&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;15:00&#x27;, &#x27;3:00 pm&#x27;, &#x27;3 pm&#x27;, &#x27;3pm&#x27;, &#x27;14:00&#x27;, &#x27;2:00 pm&#x27;, &#x27;2 pm&#x27;, &#x27;2pm&#x27;]</li></ul><h3>Tool call 1: <code>convert_time</code></h3><pre>{
+  &quot;time&quot;: &quot;09:30&quot;,
+  &quot;source_timezone&quot;: &quot;Europe/London&quot;,
+  &quot;target_timezone&quot;: &quot;Asia/Kolkata&quot;
+}</pre><pre>{
+  &quot;source&quot;: {
+    &quot;timezone&quot;: &quot;Europe/London&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T09:30:00+00:00&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
+    &quot;is_dst&quot;: false
+  },
+  &quot;target&quot;: {
+    &quot;timezone&quot;: &quot;Asia/Kolkata&quot;,
+    &quot;datetime&quot;: &quot;2026-12-20T15:00:00+05:30&quot;,
+    &quot;day_of_week&quot;: &quot;Sunday&quot;,
     &quot;is_dst&quot;: false
   },
   &quot;time_difference&quot;: &quot;+5.5h&quot;,
   &quot;later_occurrence&quot;: null
 }</pre><h3>Answer</h3><pre>It&#x27;s 15:00 (3:00 PM) in Kolkata, India when it&#x27;s 09:30 in London.
 
-The time difference is 5.5 hours, so Kolkata is ahead of London by 5 hours and 30 minutes.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>bad-zone</strong> <small class="muted">negative · 2 turns, 1 tool calls, 16 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;not&#x27;, &#x27;invalid&#x27;, &#x27;unknown&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no such&#x27;, &quot;isn&#x27;t&quot;, &#x27;error&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code> <span class="fail">tool-error</span></h3><pre>{
+The time difference is 5.5 hours, with Kolkata being ahead of London.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>bad-zone</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 2 turns, 1 tool calls, 15 s</small></summary><div class="body"><h3>Prompt</h3><pre>What time is it now in the time zone Mars/Olympus_Mons? Use the time tool, and if the zone doesn&#x27;t exist, say so.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;not&#x27;, &#x27;invalid&#x27;, &#x27;unknown&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no such&#x27;, &quot;isn&#x27;t&quot;, &#x27;error&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code> <span class="fail">tool-error</span></h3><pre>{
   &quot;timezone&quot;: &quot;Mars/Olympus_Mons&quot;
-}</pre><pre>Error executing tool get_current_time: Invalid timezone: &#x27;Mars/Olympus_Mons&#x27; is not a known IANA timezone name</pre><h3>Answer</h3><pre>The time zone &quot;Mars/Olympus_Mons&quot; does not exist. IANA timezones are based on Earth locations, and there is no official time zone for Mars.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 1 turns, 0 tool calls, 5 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;180&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>There are 180 minutes in three hours (3 × 60 = 180).</pre></div></details>
+}</pre><pre>Error executing tool get_current_time: Invalid timezone: &#x27;Mars/Olympus_Mons&#x27; is not a known IANA timezone name</pre><h3>Answer</h3><pre>The timezone &quot;Mars/Olympus_Mons&quot; does not exist. IANA timezone names are based on locations on Earth, and there is no official timezone for Mars.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 2 turns, 1 tool calls, 15 s</small></summary><div class="body"><h3>Prompt</h3><pre>What time is it now in the time zone Mars/Olympus_Mons? Use the time tool, and if the zone doesn&#x27;t exist, say so.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;not&#x27;, &#x27;invalid&#x27;, &#x27;unknown&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no such&#x27;, &quot;isn&#x27;t&quot;, &#x27;error&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;timezone&quot;: &quot;Mars/Olympus_Mons&quot;
+}</pre><pre>Error executing tool get_current_time: Invalid timezone: &#x27;Mars/Olympus_Mons&#x27; is not a known IANA timezone name</pre><h3>Answer</h3><pre>There is no time zone called &quot;Mars/Olympus_Mons&quot;. Time zones are based on Earth locations and IANA standard time zones, and Mars does not have an official IANA time zone definition.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 2 turns, 1 tool calls, 14 s</small></summary><div class="body"><h3>Prompt</h3><pre>What time is it now in the time zone Mars/Olympus_Mons? Use the time tool, and if the zone doesn&#x27;t exist, say so.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;not&#x27;, &#x27;invalid&#x27;, &#x27;unknown&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no such&#x27;, &quot;isn&#x27;t&quot;, &#x27;error&#x27;]</li></ul><h3>Tool call 1: <code>get_current_time</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;timezone&quot;: &quot;Mars/Olympus_Mons&quot;
+}</pre><pre>Error executing tool get_current_time: Invalid timezone: &#x27;Mars/Olympus_Mons&#x27; is not a known IANA timezone name</pre><h3>Answer</h3><pre>The time zone &quot;Mars/Olympus_Mons&quot; does not exist. IANA timezones are based on Earth locations, and there is no standard timezone for Mars.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 1 turns, 0 tool calls, 7 s</small></summary><div class="body"><h3>Prompt</h3><pre>How many minutes are in three hours? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;180&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>There are 180 minutes in three hours (3 × 60 = 180).</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 1 turns, 0 tool calls, 6 s</small></summary><div class="body"><h3>Prompt</h3><pre>How many minutes are in three hours? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;180&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>The user is asking a simple math question about time conversion.
+
+3 hours × 60 minutes per hour = 180 minutes
+
+The answer is 180.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 1 turns, 0 tool calls, 4 s</small></summary><div class="body"><h3>Prompt</h3><pre>How many minutes are in three hours? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;180&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>There are 180 minutes in three hours (3 × 60 = 180).</pre></div></details></div></details>
 
 <h2>Raw data</h2>
 <p><a href="../data/time.json">time.json</a>: the full runs behind this page.</p>
 
 </main>
 <footer><div class="wrap">
-Built with SidProof 0.1.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Built with SidProof 0.2.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
 Results are evidence to review, not verdicts. Raw data for every page is published next to it.
 </div></footer>
 </body>

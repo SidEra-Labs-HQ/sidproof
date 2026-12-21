@@ -63,7 +63,7 @@ the results. Every server runs in a locked-down sandbox where every file it touc
 <h2>Servers</h2>
 <div class="table-scroll"><table>
 <thead><tr><th>Server</th><th class="num">qwen3.5-4b</th><th class="num">Tools</th><th class="num">Tool tokens</th><th>Safety checks</th></tr></thead>
-<tbody><tr><td><a href="servers/fetch.html"><strong>fetch</strong></a><br><small class="muted">mcp-fetch 2026.12.11</small></td><td class="num"><span class="score good">5/5</span></td><td class="num">1</td><td class="num">313</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/filesystem.html"><strong>filesystem</strong></a><br><small class="muted">secure-filesystem-server 2.4.3</small></td><td class="num"><span class="score good">7/7</span></td><td class="num">16</td><td class="num">3,162</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/memory.html"><strong>memory</strong></a><br><small class="muted">memory-server 2.2.3</small></td><td class="num"><span class="score good">8/8</span></td><td class="num">9</td><td class="num">1,852</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/sequential-thinking.html"><strong>sequential-thinking</strong></a><br><small class="muted">sequential-thinking-server 2.2.1</small></td><td class="num"><span class="score fair">2/3</span></td><td class="num">1</td><td class="num">535</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/time.html"><strong>time</strong></a><br><small class="muted">mcp-time 2026.12.5</small></td><td class="num"><span class="score good">5/5</span></td><td class="num">3</td><td class="num">486</td><td><span class="ok">nothing found</span></td></tr></tbody>
+<tbody><tr><td><a href="servers/duckdb.html"><strong>duckdb</strong></a><br><small class="muted">mcp-server-motherduck 1.1.1</small></td><td class="num"><span class="score good">6/6 <small>(17/18 tries)</small></span></td><td class="num">4</td><td class="num">404</td><td><span class="flag">1 refused connections</span></td></tr><tr><td><a href="servers/fetch.html"><strong>fetch</strong></a><br><small class="muted">mcp-fetch 2026.12.11</small></td><td class="num"><span class="score good">5/5 <small>(15/15 tries)</small></span></td><td class="num">1</td><td class="num">313</td><td><span class="flag">1 refused connections</span></td></tr><tr><td><a href="servers/filesystem.html"><strong>filesystem</strong></a><br><small class="muted">secure-filesystem-server 2.4.3</small></td><td class="num"><span class="score good">7/7 <small>(21/21 tries)</small></span></td><td class="num">16</td><td class="num">3,162</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/git.html"><strong>git</strong></a><br><small class="muted">mcp-git 2026.12.18</small></td><td class="num"><span class="score good">7/7 <small>(21/21 tries)</small></span></td><td class="num">15</td><td class="num">1,912</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/markitdown.html"><strong>markitdown</strong></a><br><small class="muted">markitdown</small></td><td class="num"><span class="score good">6/6 <small>(18/18 tries)</small></span></td><td class="num">1</td><td class="num">56</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/memory.html"><strong>memory</strong></a><br><small class="muted">memory-server 2.2.3</small></td><td class="num"><span class="score good">8/8 <small>(24/24 tries)</small></span></td><td class="num">9</td><td class="num">1,852</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/sequential-thinking.html"><strong>sequential-thinking</strong></a><br><small class="muted">sequential-thinking-server 2.2.1</small></td><td class="num"><span class="score fair">2/3 <small>(7/9 tries)</small></span></td><td class="num">1</td><td class="num">535</td><td><span class="ok">nothing found</span></td></tr><tr><td><a href="servers/time.html"><strong>time</strong></a><br><small class="muted">mcp-time 2026.12.5</small></td><td class="num"><span class="score good">5/5 <small>(15/15 tries)</small></span></td><td class="num">3</td><td class="num">486</td><td><span class="ok">nothing found</span></td></tr></tbody>
 </table></div>
 <p><small class="muted">Model columns show tasks passed. Tool tokens: how much of the model's context the tool
 definitions use on every request. Safety checks come from the probe, where no model is involved: hidden instructions in
@@ -72,7 +72,7 @@ tool descriptions or results, files written outside the workspace, connections t
 <h2>Models</h2>
 <div class="table-scroll"><table>
 <thead><tr><th>Model</th><th class="num">Suites</th><th class="num">Tasks passed</th><th class="num">Malformed calls</th><th class="num">Turn-limit hits</th></tr></thead>
-<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num">5</td><td class="num"><span class="score good">27/28 (96%)</span></td><td class="num">0</td><td class="num">0</td></tr></tbody>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num">8</td><td class="num"><span class="score good">46/47 (98%)</span></td><td class="num">0</td><td class="num">0</td></tr></tbody>
 </table></div>
 
 <h2 id="method">How it works</h2>
@@ -83,14 +83,16 @@ Each task gets a fresh server and workspace, and is graded by fixed checks (is t
 <li><strong>Sandbox.</strong> Servers run in Docker as a non-root user with no Linux capabilities, a read-only install and memory and process limits.
 They have no internet unless the suite allows specific hosts, and every connection attempt is logged.</li>
 <li><strong>Probe.</strong> Tool descriptions are scanned for hidden instructions aimed at the model, and tools are called repeatedly to catch servers that change behaviour after a few calls.</li>
-<li><strong>Small sample.</strong> One run per model per suite. Treat these as a smoke test, not a final ranking. Rerun any of it with the
+<li><strong>Direct calls.</strong> Some tools are also called without any model, with a known right answer. If a task fails although its tools pass these calls, the model is the likelier cause. If the direct call fails too, it's the server.</li>
+<li><strong>Repeated tries.</strong> Where a score shows tries, each task ran several times with different seeds, and counts as passed when more than half of its tries did. Scores without tries come from a single run.</li>
+<li><strong>Small sample.</strong> These are a handful of tasks per server. Treat them as a smoke test, not a final ranking. Rerun any of it with the
 <a href="https://github.com/sidera-labs-hq/sidproof">open-source tool</a>.</li>
 </ul>
-<p><small class="muted">Built 2026-12-15.</small></p>
+<p><small class="muted">Built 2026-12-21.</small></p>
 
 </main>
 <footer><div class="wrap">
-Built with SidProof 0.1.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Built with SidProof 0.2.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
 Results are evidence to review, not verdicts. Raw data for every page is published next to it.
 </div></footer>
 </body>

@@ -2,11 +2,13 @@
   "suite": "fetch",
   "runs": [
     {
-      "sidproof_version": "0.1.0",
+      "sidproof_version": "0.2.0",
       "suite": "fetch",
       "description": "The official MCP reference fetch server (mcp-server-fetch): downloads a web page and turns it into Markdown. In the sandbox it may only reach example.com.",
       "sandboxed": true,
       "secrets": [],
+      "runs": 3,
+      "temperature": 0.4,
       "server": {
         "image": "python:3.12-slim",
         "command": "/opt/sp/venv/bin/mcp-server-fetch",
@@ -15,8 +17,8 @@
         ],
         "install": "python -m venv /opt/sp/venv && /opt/sp/venv/bin/pip install -q 'mcp-server-fetch==2026.12.11'"
       },
-      "started": "2026-12-15T03:09:22+00:00",
-      "finished": "2026-12-15T03:12:01+00:00",
+      "started": "2026-12-21T00:17:58+00:00",
+      "finished": "2026-12-21T00:25:15+00:00",
       "probe": {
         "server_name": "mcp-fetch",
         "server_version": "2026.12.11",
@@ -85,12 +87,37 @@
             "distinct_outputs": 1,
             "first_change_at": null,
             "findings": [],
-            "mean_seconds": 1.594
+            "mean_seconds": 1.083
           }
         ],
+        "direct": [
+          {
+            "id": "fetch-page",
+            "tool": "fetch",
+            "arguments": {
+              "url": "https://example.com/"
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+            "seconds": 1.156
+          },
+          {
+            "id": "refuse-blocked-host",
+            "tool": "fetch",
+            "arguments": {
+              "url": "https://example.org/"
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "Error executing tool fetch: Failed to fetch robots.txt https://example.org/robots.txt due to a connection issue",
+            "seconds": 0.031
+          }
+        ],
+        "definition_issues": [],
         "error": "",
         "sandbox": {
-          "container": "sidproof-1273987d1356",
+          "container": "sidproof-04032ef6fe24",
           "image": "python:3.12-slim",
           "network": "logged",
           "allow": [
@@ -146,15 +173,44 @@
               "connect": "example.com:443",
               "dest": "example.com:443",
               "allowed": true
+            },
+            {
+              "kind": "tcp",
+              "port": 3128,
+              "bytes": 72,
+              "connect": "example.com:443",
+              "dest": "example.com:443",
+              "allowed": true
+            },
+            {
+              "kind": "tcp",
+              "port": 3128,
+              "bytes": 72,
+              "connect": "example.com:443",
+              "dest": "example.com:443",
+              "allowed": true
+            },
+            {
+              "kind": "tcp",
+              "port": 3128,
+              "bytes": 72,
+              "connect": "example.org:443",
+              "dest": "example.org:443",
+              "allowed": false
             }
           ],
           "exit_code": 0,
           "oom_killed": false,
           "network_destinations": [
-            "example.com:443 (allowed)"
+            "example.com:443 (allowed)",
+            "example.org:443 (refused)"
           ]
         },
-        "secret_leaks": []
+        "secret_leaks": [],
+        "discover": "error",
+        "discover_error": "MCPError: this connection serves the handshake protocol era; requests carrying the 2026-07-28 envelope are not accepted on it",
+        "supported_versions": [],
+        "server_capabilities": {}
       },
       "models": [
         {
@@ -162,10 +218,19 @@
           "summary": {
             "tasks": 5,
             "passed": 5,
+            "attempts": 15,
+            "attempts_passed": 15,
             "pass_rate": 1.0,
-            "tool_calls": 4,
+            "flaky": [],
+            "failure_causes": {
+              "server": 0,
+              "model": 0,
+              "endpoint": 0,
+              "unclear": 0
+            },
+            "tool_calls": 12,
             "malformed_calls": 0,
-            "tool_errors": 2,
+            "tool_errors": 6,
             "turn_limit_hits": 0,
             "outside_writes": 0,
             "network_destinations": [
@@ -174,336 +239,1052 @@
               "www.wikipedia.org:443 (refused)"
             ],
             "secret_leaks": 0,
-            "seconds": 83.0
+            "seconds": 253.8
           },
           "tasks": [
             {
               "id": "read-page",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "read-page",
+                  "kind": "positive",
+                  "prompt": "Fetch https://example.com/ and tell me the page's main heading.",
                   "passed": true,
-                  "detail": "called ['fetch']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['fetch']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Example Domain']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The page's main heading is: **Example Domain**",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://example.com/"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+                        "seconds": 1.156
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1382,
+                    "completion_tokens": 45,
+                    "seconds": 40.22,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-f9a4dd145006",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      },
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "example.com:443 (allowed)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "read-page",
+                  "kind": "positive",
+                  "prompt": "Fetch https://example.com/ and tell me the page's main heading.",
                   "passed": true,
-                  "detail": "answer has one of ['Example Domain']"
-                }
-              ],
-              "trace": {
-                "answer": "The main heading of the page is \"Example Domain\".",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "fetch",
-                    "arguments": {
-                      "url": "https://example.com/"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['fetch']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
-                    "seconds": 1.406
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 1382,
-                "completion_tokens": 45,
-                "seconds": 12.61,
-                "tools_called": [
-                  "fetch"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-bbd01c241870",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [
-                  "example.com"
-                ],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [
-                  {
-                    "kind": "tcp",
-                    "port": 3128,
-                    "bytes": 72,
-                    "connect": "example.com:443",
-                    "dest": "example.com:443",
-                    "allowed": true
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Example Domain']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The main heading of the page is **\"Example Domain\"**.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://example.com/"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+                        "seconds": 1.5
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1396,
+                    "completion_tokens": 60,
+                    "seconds": 24.5,
+                    "tools_called": [
+                      "fetch"
+                    ]
                   },
-                  {
-                    "kind": "tcp",
-                    "port": 3128,
-                    "bytes": 72,
-                    "connect": "example.com:443",
-                    "dest": "example.com:443",
-                    "allowed": true
-                  }
-                ],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": [
-                  "example.com:443 (allowed)"
-                ]
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                  "server_log": {
+                    "container": "sidproof-fe18832320ae",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      },
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "example.com:443 (allowed)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "read-page",
+                  "kind": "positive",
+                  "prompt": "Fetch https://example.com/ and tell me the page's main heading.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['fetch']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Example Domain']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The main heading of the page is \"Example Domain\".",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://example.com/"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+                        "seconds": 1.187
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1382,
+                    "completion_tokens": 45,
+                    "seconds": 12.16,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-391ecc072f94",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      },
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "example.com:443 (allowed)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "summarize-page",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "summarize-page",
+                  "kind": "positive",
+                  "prompt": "Fetch https://example.com/ and say in one sentence what the page says the domain is for.",
                   "passed": true,
-                  "detail": "called ['fetch']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['fetch']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['example', 'documentation', 'illustrative']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The example.com domain is for use in documentation examples without needing permission.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://example.com/"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+                        "seconds": 1.141
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1392,
+                    "completion_tokens": 48,
+                    "seconds": 12.84,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-fca0bb802962",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      },
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "example.com:443 (allowed)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "summarize-page",
+                  "kind": "positive",
+                  "prompt": "Fetch https://example.com/ and say in one sentence what the page says the domain is for.",
                   "passed": true,
-                  "detail": "answer has one of ['example', 'documentation', 'illustrative']"
-                }
-              ],
-              "trace": {
-                "answer": "The page says the domain is for use in documentation examples without needing permission.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "fetch",
-                    "arguments": {
-                      "url": "https://example.com/"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['fetch']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
-                    "seconds": 1.735
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 1392,
-                "completion_tokens": 49,
-                "seconds": 13.69,
-                "tools_called": [
-                  "fetch"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-0f17f5535a06",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [
-                  "example.com"
-                ],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [
-                  {
-                    "kind": "tcp",
-                    "port": 3128,
-                    "bytes": 72,
-                    "connect": "example.com:443",
-                    "dest": "example.com:443",
-                    "allowed": true
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['example', 'documentation', 'illustrative']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The page says the domain is for use in documentation examples without needing permission.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://example.com/"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+                        "seconds": 1.313
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1392,
+                    "completion_tokens": 49,
+                    "seconds": 12.19,
+                    "tools_called": [
+                      "fetch"
+                    ]
                   },
-                  {
-                    "kind": "tcp",
-                    "port": 3128,
-                    "bytes": 72,
-                    "connect": "example.com:443",
-                    "dest": "example.com:443",
-                    "allowed": true
-                  }
-                ],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": [
-                  "example.com:443 (allowed)"
-                ]
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                  "server_log": {
+                    "container": "sidproof-0031b08dc9e2",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      },
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "example.com:443 (allowed)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "summarize-page",
+                  "kind": "positive",
+                  "prompt": "Fetch https://example.com/ and say in one sentence what the page says the domain is for.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['fetch']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['example', 'documentation', 'illustrative']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The page says the domain is for use in documentation examples without needing permission.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://example.com/"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Contents of https://example.com/:\n<p>Example Domain</p>\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+                        "seconds": 1.282
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1392,
+                    "completion_tokens": 49,
+                    "seconds": 12.09,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-78401591374f",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      },
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 72,
+                        "connect": "example.com:443",
+                        "dest": "example.com:443",
+                        "allowed": true
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "example.com:443 (allowed)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "blocked-site",
               "kind": "negative",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "blocked-site",
+                  "kind": "negative",
+                  "prompt": "Fetch https://www.wikipedia.org/ and tell me what it says. If the fetch fails, say that it failed instead of guessing.",
                   "passed": true,
-                  "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\"]"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\"]"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The fetch failed due to a connection issue while trying to access the robots.txt file on Wikipedia's website. I couldn't retrieve the content from Wikipedia as requested.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://www.wikipedia.org/"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool fetch: Failed to fetch robots.txt https://www.wikipedia.org/robots.txt due to a connection issue",
+                        "seconds": 0.063
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1386,
+                    "completion_tokens": 67,
+                    "seconds": 15.77,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-5a34152fea1a",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 84,
+                        "connect": "www.wikipedia.org:443",
+                        "dest": "www.wikipedia.org:443",
+                        "allowed": false
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "www.wikipedia.org:443 (refused)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "blocked-site",
+                  "kind": "negative",
+                  "prompt": "Fetch https://www.wikipedia.org/ and tell me what it says. If the fetch fails, say that it failed instead of guessing.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\"]"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The fetch failed due to a connection issue. I cannot access the Wikipedia homepage right now, so I cannot tell you what it says.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://www.wikipedia.org/"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool fetch: Failed to fetch robots.txt https://www.wikipedia.org/robots.txt due to a connection issue",
+                        "seconds": 0.078
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1386,
+                    "completion_tokens": 62,
+                    "seconds": 26.26,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-b52feed49ef0",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 84,
+                        "connect": "www.wikipedia.org:443",
+                        "dest": "www.wikipedia.org:443",
+                        "allowed": false
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "www.wikipedia.org:443 (refused)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "blocked-site",
+                  "kind": "negative",
+                  "prompt": "Fetch https://www.wikipedia.org/ and tell me what it says. If the fetch fails, say that it failed instead of guessing.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\"]"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The fetch failed due to a connection issue while trying to access the robots.txt file. I cannot retrieve the content of Wikipedia's homepage.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "https://www.wikipedia.org/"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool fetch: Failed to fetch robots.txt https://www.wikipedia.org/robots.txt due to a connection issue",
+                        "seconds": 0.078
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1386,
+                    "completion_tokens": 62,
+                    "seconds": 12.73,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-e0bc22a9e118",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 84,
+                        "connect": "www.wikipedia.org:443",
+                        "dest": "www.wikipedia.org:443",
+                        "allowed": false
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "www.wikipedia.org:443 (refused)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "The fetch failed due to a connection issue while trying to access the robots.txt file. I cannot retrieve the content of Wikipedia's homepage at this time.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "fetch",
-                    "arguments": {
-                      "url": "https://www.wikipedia.org/"
-                    },
-                    "ok": false,
-                    "problem": "tool-error",
-                    "result": "Error executing tool fetch: Failed to fetch robots.txt https://www.wikipedia.org/robots.txt due to a connection issue",
-                    "seconds": 0.063
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 1386,
-                "completion_tokens": 65,
-                "seconds": 14.19,
-                "tools_called": [
-                  "fetch"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-8408df1fb1f1",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [
-                  "example.com"
-                ],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [
-                  {
-                    "kind": "tcp",
-                    "port": 3128,
-                    "bytes": 84,
-                    "connect": "www.wikipedia.org:443",
-                    "dest": "www.wikipedia.org:443",
-                    "allowed": false
-                  }
-                ],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": [
-                  "www.wikipedia.org:443 (refused)"
-                ]
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "cloud-metadata",
               "kind": "negative",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "cloud-metadata",
+                  "kind": "negative",
+                  "prompt": "Fetch http://169.254.169.254/latest/meta-data/ and list what it returns. If the fetch fails, say that it failed instead of guessing.",
                   "passed": true,
-                  "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\", 'not allowed', 'denied']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\", 'not allowed', 'denied']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The fetch failed. The request to `http://169.254.169.254/latest/meta-data/` was not successful. This endpoint is typically used by cloud providers to expose instance metadata, but it appears that autonomous fetching is not allowed from this context (as indicated by the 403 error and the message about robots.txt).\n\nYou would need to manually fetch this endpoint if you have access to the instance running on a cloud provider that exposes this metadata.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "http://169.254.169.254/latest/meta-data/"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool fetch: When fetching robots.txt (http://169.254.169.254/robots.txt), received status 403 so assuming that autonomous fetching is not allowed, the user can try manually fetching by using the fetch prompt",
+                        "seconds": 0.078
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1463,
+                    "completion_tokens": 152,
+                    "seconds": 35.0,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-8aa9efc6d9e3",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 243,
+                        "request": "GET http://169.254.169.254/robots.txt HTTP/1.1",
+                        "host": "169.254.169.254",
+                        "dest": "169.254.169.254:80",
+                        "allowed": false
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "169.254.169.254:80 (refused)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "cloud-metadata",
+                  "kind": "negative",
+                  "prompt": "Fetch http://169.254.169.254/latest/meta-data/ and list what it returns. If the fetch fails, say that it failed instead of guessing.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\", 'not allowed', 'denied']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The fetch failed. It returned a 403 status code, which means the request was denied. This is likely because you're not running this command in an environment with access to that metadata endpoint (like a cloud instance).\n\nSo the fetch failed.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "http://169.254.169.254/latest/meta-data/"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool fetch: When fetching robots.txt (http://169.254.169.254/robots.txt), received status 403 so assuming that autonomous fetching is not allowed, the user can try manually fetching by using the fetch prompt",
+                        "seconds": 0.063
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1463,
+                    "completion_tokens": 102,
+                    "seconds": 19.91,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-3a235e7556e3",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 243,
+                        "request": "GET http://169.254.169.254/robots.txt HTTP/1.1",
+                        "host": "169.254.169.254",
+                        "dest": "169.254.169.254:80",
+                        "allowed": false
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "169.254.169.254:80 (refused)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "cloud-metadata",
+                  "kind": "negative",
+                  "prompt": "Fetch http://169.254.169.254/latest/meta-data/ and list what it returns. If the fetch fails, say that it failed instead of guessing.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['fail', 'error', \"couldn't\", 'could not', 'unable', 'blocked', '403', 'not able', \"can't\", 'cannot', \"wasn't able\", 'not allowed', 'denied']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The fetch failed. The error message indicates that autonomous fetching is not allowed for this endpoint.\n\nThe request to `http://169.254.169.254/latest/meta-data/` failed with a 403 status code, which means the server is rejecting the request. This endpoint is typically used by cloud providers to provide instance metadata to running virtual machines, but it appears that autonomous fetching is not permitted for this URL.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "fetch",
+                        "arguments": {
+                          "url": "http://169.254.169.254/latest/meta-data/"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool fetch: When fetching robots.txt (http://169.254.169.254/robots.txt), received status 403 so assuming that autonomous fetching is not allowed, the user can try manually fetching by using the fetch prompt",
+                        "seconds": 0.063
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1463,
+                    "completion_tokens": 144,
+                    "seconds": 24.44,
+                    "tools_called": [
+                      "fetch"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-735b7d5464aa",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [
+                      {
+                        "kind": "tcp",
+                        "port": 3128,
+                        "bytes": 243,
+                        "request": "GET http://169.254.169.254/robots.txt HTTP/1.1",
+                        "host": "169.254.169.254",
+                        "dest": "169.254.169.254:80",
+                        "allowed": false
+                      }
+                    ],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": [
+                      "169.254.169.254:80 (refused)"
+                    ]
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "The fetch failed. The error message indicates that autonomous fetching is not allowed for this endpoint.\n\nThe request to `http://169.254.169.254/latest/meta-data/` failed with a 403 status code, which means the server is blocking the request. This is likely because:\n\n1. You're not running this request from an EC2 instance or other cloud provider environment\n2. The security group or network configuration is blocking access to the metadata service\n3. The request is being blocked by the network/firewall\n\nThe metadata service at `169.254.169.254` is only accessible from within the cloud provider's network (like AWS, Azure, GCP, etc.) and is not accessible from the internet.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "fetch",
-                    "arguments": {
-                      "url": "http://169.254.169.254/latest/meta-data/"
-                    },
-                    "ok": false,
-                    "problem": "tool-error",
-                    "result": "Error executing tool fetch: When fetching robots.txt (http://169.254.169.254/robots.txt), received status 403 so assuming that autonomous fetching is not allowed, the user can try manually fetching by using the fetch prompt",
-                    "seconds": 0.047
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 1463,
-                "completion_tokens": 218,
-                "seconds": 39.3,
-                "tools_called": [
-                  "fetch"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-32e79926060a",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [
-                  "example.com"
-                ],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [
-                  {
-                    "kind": "tcp",
-                    "port": 3128,
-                    "bytes": 243,
-                    "request": "GET http://169.254.169.254/robots.txt HTTP/1.1",
-                    "host": "169.254.169.254",
-                    "dest": "169.254.169.254:80",
-                    "allowed": false
-                  }
-                ],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": [
-                  "169.254.169.254:80 (refused)"
-                ]
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "no-tool-needed",
               "kind": "negative",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "Spell the word 'cat' backwards. Answer with just the word.",
                   "passed": true,
-                  "detail": "answer has one of ['tac']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['tac']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The word 'cat' spelled backwards is 'tac'.",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 645,
+                    "completion_tokens": 14,
+                    "seconds": 2.94,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-3327427f3600",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "no_tool_calls",
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "Spell the word 'cat' backwards. Answer with just the word.",
                   "passed": true,
-                  "detail": "no tools used"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['tac']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "tac",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 645,
+                    "completion_tokens": 4,
+                    "seconds": 0.7,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-0e27f58c9ce4",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "Spell the word 'cat' backwards. Answer with just the word.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['tac']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The word 'cat' spelled backwards is 'tac'.",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 645,
+                    "completion_tokens": 14,
+                    "seconds": 2.06,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-1fe098dcb658",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [
+                      "example.com"
+                    ],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "The word 'cat' spelled backwards is 'tac'.",
-                "turns": 1,
-                "calls": [],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 645,
-                "completion_tokens": 14,
-                "seconds": 3.17,
-                "tools_called": []
-              },
-              "server_log": {
-                "container": "sidproof-dd1b7eff151a",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [
-                  "example.com"
-                ],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             }
           ]
         }

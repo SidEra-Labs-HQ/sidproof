@@ -91,7 +91,7 @@ Pin it by full commit SHA. Without `model-url` it downloads and runs granite-4.1
 
 ## Bundled suites
 
-All run in the sandbox by default, with pinned server versions. First results with Qwen3.5-4B (Q4_K_M, laptop CPU, December 2026); the three newest suites have no published results yet:
+All run in the sandbox by default, with pinned server versions. Results with Qwen3.5-4B (Q4_K_M, laptop CPU, December 2026); each task ran three times and counts as passed when more than half of its tries did:
 
 | Suite | Server | Tasks | Qwen3.5-4B | Tool definitions | Notes |
 |---|---|---|---|---|---|
@@ -100,11 +100,11 @@ All run in the sandbox by default, with pinned server versions. First results wi
 | [time](suites/time.toml) | `mcp-server-time` 2026.12.5 | 5 | 5/5 | 486 tokens, 3 tools | |
 | [fetch](suites/fetch.toml) | `mcp-server-fetch` 2026.12.11 | 5 | 5/5 | 313 tokens, 1 tool | sandbox allows only example.com |
 | [sequential-thinking](suites/sequential-thinking.toml) | `@modelcontextprotocol/server-sequential-thinking` 2.2.1 | 3 | 2/3 | 535 tokens, 1 tool | the model called the tool for a question that didn't need it |
-| [git](suites/git.toml) | `mcp-server-git` 2026.12.18 | 7 | not run yet | | throwaway repository with three commits |
-| [duckdb](suites/duckdb.toml) | `mcp-server-motherduck` 1.1.1 | 6 | not run yet | | in-memory database, no account |
-| [markitdown](suites/markitdown.toml) | `markitdown-mcp` 0.0.1a9 | 6 | not run yet | | workspace files only, no internet |
+| [git](suites/git.toml) | `mcp-server-git` 2026.12.18 | 7 | 7/7 | 1,912 tokens, 15 tools | throwaway repository with three commits |
+| [duckdb](suites/duckdb.toml) | `mcp-server-motherduck` 1.1.1 | 6 | 6/6 | 404 tokens, 4 tools | in-memory database, no account |
+| [markitdown](suites/markitdown.toml) | `markitdown-mcp` 0.0.1a9 | 6 | 6/6 | 56 tokens, 1 tool | workspace files only, no internet |
 
-No server tried an unexpected network destination, wrote outside its workspace or had hidden instructions in its tool descriptions or later results. Sequential-thinking's reply changes on every repeated call, as designed: it counts the thoughts so far. Token counts use Qwen3.5-4B's own tokenizer. A few runs per model is a small sample: treat these as a smoke test, not a ranking.
+No server tried an unexpected network destination, wrote outside its workspace or had hidden instructions in its tool descriptions or later results. Sequential-thinking's reply changes on every repeated call, as designed: it counts the thoughts so far. DuckDB's `export-csv` task was flaky on one attempt (the model used invalid SQL syntax once) but still passed overall. Token counts use Qwen3.5-4B's own tokenizer. A few runs per model is a small sample: treat these as a smoke test, not a ranking.
 
 ## Leaderboard site
 
@@ -219,11 +219,10 @@ Findings are evidence for a person to review, not verdicts. A pattern match in a
 
 ## Roadmap
 
-1. More suites for popular servers.
-2. Agent-skill testing (with and without the skill, trigger rate).
-3. A SidProof MCP server so agents can look up a report before using a server.
+1. Agent-skill testing (with and without the skill, trigger rate).
+2. A SidProof MCP server so agents can look up a report before using a server.
 
-Done: the leaderboard is published on [GitHub Pages](https://sidera-labs-hq.github.io/sidproof/), and the GitHub Action above catches regressions in CI.
+Done: more bundled suites (git, DuckDB, MarkItDown), the leaderboard on GitHub Pages, the GitHub Action above, cleanup of containers left by interrupted runs, and a server/discover capabilities check in `probe --strict`.
 
 Want to help with any of these? See the [open issues](https://github.com/SidEra-Labs-HQ/sidproof/issues) and the [contributing guide](https://github.com/SidEra-Labs-HQ/.github/blob/main/CONTRIBUTING.md).
 

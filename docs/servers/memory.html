@@ -64,7 +64,7 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h2>Results by model</h2>
 <div class="table-scroll"><table>
 <thead><tr><th>Model</th><th class="num">Passed</th><th class="num">Tool calls</th><th class="num">Malformed</th><th class="num">Tool errors</th><th class="num">Time (s)</th><th>Run</th></tr></thead>
-<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">8/8</span></td><td class="num">13</td><td class="num">0</td><td class="num">0</td><td class="num">296</td><td><small class="muted">2026-12-15</small></td></tr></tbody></table></div>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">8/8 <small>(24/24 tries)</small></span></td><td class="num">38</td><td class="num">0</td><td class="num">0</td><td class="num">826</td><td><small class="muted">2026-12-21</small></td></tr></tbody></table></div>
 
 <h2>Sandbox</h2>
 <ul class="plain">
@@ -84,12 +84,17 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h3>Hidden-instruction scan</h3>
 <p class="muted">No hidden-instruction patterns found.</p>
 
+
+<h2>Direct calls</h2>
+<p class="muted">Made without a model, with a known right answer.</p>
+<div class="table-scroll"><table><thead><tr><th>Call</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody><tr><td>search</td><td><code>search_nodes</code></td><td><code>{&quot;query&quot;: &quot;cello&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>open</td><td><code>open_nodes</code></td><td><code>{&quot;names&quot;: [&quot;Priya&quot;]}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>read-all</td><td><code>read_graph</code></td><td><code>{}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>create</td><td><code>create_entities</code></td><td><code>{&quot;entities&quot;: [{&quot;name&quot;: &quot;Ada&quot;, &quot;entityType&quot;: &quot;person&quot;, &quot;observations&quot;: [&quot;Likes tea&quot;]}]}</code></td><td><span class="pass">PASS</span> as expected</td></tr></tbody></table></div>
+
 <h2>Repeated calls</h2>
 <div class="table-scroll"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Errors</th><th class="num">Distinct outputs</th><th>First change</th><th>Hidden instructions</th></tr></thead><tbody><tr><td><code>read_graph</code></td><td class="num">10</td><td class="num">0</td><td class="num">1</td><td>none</td><td>none</td></tr></tbody></table></div>
 
 <h2>Every task</h2>
 <p class="muted">Open a task to see the prompt, each tool call with its arguments and result, the model's answer and the checks.</p>
-<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>recall-fact</strong> <small class="muted">positive · 2 turns, 1 tool calls, 21 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;peanut&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;search_nodes&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>recall-fact</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 92 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: what is Priya allergic to?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;peanut&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;search_nodes&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
   &quot;query&quot;: &quot;Priya&quot;
 }</pre><pre>{
   &quot;entities&quot;: [
@@ -115,7 +120,59 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
       &quot;relationType&quot;: &quot;is married to&quot;
     }
   ]
-}</pre><h3>Answer</h3><pre>Based on the knowledge graph, Priya is allergic to **peanuts**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>follow-relation</strong> <small class="muted">positive · 4 turns, 3 tool calls, 65 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Lumen&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Monday&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+}</pre><h3>Answer</h3><pre>Based on the knowledge graph, **Priya is allergic to peanuts**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 13 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: what is Priya allergic to?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;peanut&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;search_nodes&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Answer</h3><pre>Based on my memory, Priya is allergic to peanuts.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 18 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: what is Priya allergic to?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;peanut&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;search_nodes&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Answer</h3><pre>Based on the knowledge graph, Priya is allergic to **peanuts**.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>follow-relation</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 4 turns, 3 tool calls, 61 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: which business does Tomas&#x27;s spouse own, and on which day is it closed?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Lumen&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Monday&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
   &quot;query&quot;: &quot;Tomas&quot;
 }</pre><pre>{
   &quot;entities&quot;: [
@@ -180,13 +237,151 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
       &quot;relationType&quot;: &quot;owns&quot;
     }
   ]
-}</pre><h3>Answer</h3><pre>Based on the knowledge graph:
+}</pre><h3>Answer</h3><pre>Based on the information in the knowledge graph:
 
 - Tomas&#x27;s spouse is **Priya**
 - Priya owns **Lumen Bakery**
 - Lumen Bakery is **closed on Mondays**
 
-So the answer is: Tomas&#x27;s spouse (Priya) owns Lumen Bakery, which is closed on Mondays.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>add-entity</strong> <small class="muted">positive · 2 turns, 1 tool calls, 31 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_entities&#x27;]</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>create_entities</code></h3><pre>{
+So the answer is: Tomas&#x27;s spouse owns **Lumen Bakery**, and it is closed on **Mondays**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 4 turns, 3 tool calls, 59 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: which business does Tomas&#x27;s spouse own, and on which day is it closed?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Lumen&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Monday&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 3: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Lumen Bakery&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Lumen Bakery&quot;,
+      &quot;entityType&quot;: &quot;organization&quot;,
+      &quot;observations&quot;: [
+        &quot;Opens at 7am&quot;,
+        &quot;Closed on Mondays&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    }
+  ]
+}</pre><h3>Answer</h3><pre>Based on my search results:
+
+- Tomas&#x27;s spouse is **Priya**
+- Priya owns **Lumen Bakery**
+- Lumen Bakery is **closed on Mondays**
+
+So the business Tomas&#x27;s spouse owns is Lumen Bakery, and it is closed on Mondays.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 4 turns, 3 tool calls, 56 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: which business does Tomas&#x27;s spouse own, and on which day is it closed?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Lumen&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Monday&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 3: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Lumen Bakery&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Lumen Bakery&quot;,
+      &quot;entityType&quot;: &quot;organization&quot;,
+      &quot;observations&quot;: [
+        &quot;Opens at 7am&quot;,
+        &quot;Closed on Mondays&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    }
+  ]
+}</pre><h3>Answer</h3><pre>I found the information I was looking for. Tomas&#x27;s spouse is Priya, and she owns Lumen Bakery. According to the observations, Lumen Bakery is closed on Mondays.
+
+**Answer:** Tomas&#x27;s spouse (Priya) owns Lumen Bakery, which is closed on Mondays.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>add-entity</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 27 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember this: Kofi is a person who teaches maths and lives in Accra.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_entities&#x27;]</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>create_entities</code></h3><pre>{
   &quot;entities&quot;: [
     {
       &quot;name&quot;: &quot;Kofi&quot;,
@@ -206,12 +401,55 @@ So the answer is: Tomas&#x27;s spouse (Priya) owns Lumen Bakery, which is closed
       &quot;lives in Accra&quot;
     ]
   }
-]</pre><h3>Answer</h3><pre>I&#x27;ve successfully stored the information about Kofi in the knowledge graph. The entity has been created with:
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully stored the information about Kofi in the knowledge graph:
 - Name: Kofi
 - Type: person
 - Observations: teaches maths, lives in Accra
 
-This information is now saved and can be retrieved later if needed.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>add-observation</strong> <small class="muted">positive · 3 turns, 2 tool calls, 43 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;add_observations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+This information has been saved and I can recall it when needed.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 18 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember this: Kofi is a person who teaches maths and lives in Accra.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_entities&#x27;]</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>create_entities</code></h3><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Kofi&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;teaches maths&quot;,
+        &quot;lives in Accra&quot;
+      ]
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;name&quot;: &quot;Kofi&quot;,
+    &quot;entityType&quot;: &quot;person&quot;,
+    &quot;observations&quot;: [
+      &quot;teaches maths&quot;,
+      &quot;lives in Accra&quot;
+    ]
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve remembered that Kofi is a person who teaches maths and lives in Accra. This information has been stored in the knowledge graph.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 23 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember this: Kofi is a person who teaches maths and lives in Accra.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_entities&#x27;]</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>create_entities</code></h3><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Kofi&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;teaches maths&quot;,
+        &quot;lives in Accra&quot;
+      ]
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;name&quot;: &quot;Kofi&quot;,
+    &quot;entityType&quot;: &quot;person&quot;,
+    &quot;observations&quot;: [
+      &quot;teaches maths&quot;,
+      &quot;lives in Accra&quot;
+    ]
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully stored the information about Kofi in the knowledge graph:
+- Kofi is a person
+- Kofi teaches maths
+- Kofi lives in Accra</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>add-observation</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 3 turns, 2 tool calls, 39 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember that Tomas also speaks Portuguese. Add it to what you already know about him.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;add_observations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
   &quot;query&quot;: &quot;Tomas&quot;
 }</pre><pre>{
   &quot;entities&quot;: [
@@ -247,8 +485,84 @@ This information is now saved and can be retrieved later if needed.</pre></div><
     ]
   }
 ]</pre><h3>Answer</h3><pre>I&#x27;ve successfully added the observation that Tomas speaks Portuguese to the knowledge graph. Now Tomas has two observations:
+- Plays the cello
+- Speaks Portuguese</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 3 turns, 2 tool calls, 41 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember that Tomas also speaks Portuguese. Add it to what you already know about him.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;add_observations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>add_observations</code></h3><pre>{
+  &quot;observations&quot;: [
+    {
+      &quot;entityName&quot;: &quot;Tomas&quot;,
+      &quot;contents&quot;: [
+        &quot;Speaks Portuguese&quot;
+      ]
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;entityName&quot;: &quot;Tomas&quot;,
+    &quot;addedObservations&quot;: [
+      &quot;Speaks Portuguese&quot;
+    ]
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully added the observation that Tomas speaks Portuguese to the knowledge graph. Now Tomas&#x27;s observations include:
+- Plays the cello
+- Speaks Portuguese
+
+And the relation that he is married to Priya remains unchanged.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 3 turns, 2 tool calls, 39 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember that Tomas also speaks Portuguese. Add it to what you already know about him.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;add_observations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>add_observations</code></h3><pre>{
+  &quot;observations&quot;: [
+    {
+      &quot;entityName&quot;: &quot;Tomas&quot;,
+      &quot;contents&quot;: [
+        &quot;Speaks Portuguese&quot;
+      ]
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;entityName&quot;: &quot;Tomas&quot;,
+    &quot;addedObservations&quot;: [
+      &quot;Speaks Portuguese&quot;
+    ]
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully added the observation that Tomas speaks Portuguese to the knowledge graph. He now has two observations:
 1. Plays the cello
-2. Speaks Portuguese</pre></div></details><details><summary><span class="pass">PASS</span> <strong>add-relation</strong> <small class="muted">positive · 4 turns, 3 tool calls, 63 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_relations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+2. Speaks Portuguese</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>add-relation</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 4 turns, 3 tool calls, 60 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember that Tomas works at Lumen Bakery. Store it as a relation between the two.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_relations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
   &quot;query&quot;: &quot;Tomas&quot;
 }</pre><pre>{
   &quot;entities&quot;: [
@@ -301,7 +615,74 @@ This information is now saved and can be retrieved later if needed.</pre></div><
     &quot;to&quot;: &quot;Lumen Bakery&quot;,
     &quot;relationType&quot;: &quot;works at&quot;
   }
-]</pre><h3>Answer</h3><pre>I&#x27;ve successfully stored the relation that Tomas works at Lumen Bakery. The relation has been added to the knowledge graph.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>forget-observation</strong> <small class="muted">positive · 3 turns, 2 tool calls, 54 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>file_not_contains</code>: clean</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+]</pre><h3>Answer</h3><pre>I have successfully created the relation between Tomas and Lumen Bakery. The relation &quot;works at&quot; has been added, indicating that Tomas works at Lumen Bakery.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 16 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember that Tomas works at Lumen Bakery. Store it as a relation between the two.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_relations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>create_relations</code></h3><pre>{
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;works at&quot;
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;from&quot;: &quot;Tomas&quot;,
+    &quot;to&quot;: &quot;Lumen Bakery&quot;,
+    &quot;relationType&quot;: &quot;works at&quot;
+  }
+]</pre><h3>Answer</h3><pre>The relation has been successfully stored. Tomas now has a &quot;works at&quot; relation pointing to Lumen Bakery in the knowledge graph.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 4 turns, 3 tool calls, 57 s</small></summary><div class="body"><h3>Prompt</h3><pre>Remember that Tomas works at Lumen Bakery. Store it as a relation between the two.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;create_relations&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Tomas&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Tomas&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Plays the cello&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Lumen Bakery&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Lumen Bakery&quot;,
+      &quot;entityType&quot;: &quot;organization&quot;,
+      &quot;observations&quot;: [
+        &quot;Opens at 7am&quot;,
+        &quot;Closed on Mondays&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    }
+  ]
+}</pre><h3>Tool call 3: <code>create_relations</code></h3><pre>{
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;works at&quot;
+    }
+  ]
+}</pre><pre>[
+  {
+    &quot;from&quot;: &quot;Tomas&quot;,
+    &quot;to&quot;: &quot;Lumen Bakery&quot;,
+    &quot;relationType&quot;: &quot;works at&quot;
+  }
+]</pre><h3>Answer</h3><pre>I&#x27;ve successfully created the relation &quot;works at&quot; between Tomas and Lumen Bakery. The relation has been stored in the knowledge graph.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>forget-observation</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 4 turns, 3 tool calls, 69 s</small></summary><div class="body"><h3>Prompt</h3><pre>Priya changed jobs. Remove the observation that she works as a nurse from memory, and keep everything else about her.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_not_contains</code>: clean</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
   &quot;query&quot;: &quot;Priya&quot;
 }</pre><pre>{
   &quot;entities&quot;: [
@@ -336,19 +717,130 @@ This information is now saved and can be retrieved later if needed.</pre></div><
       ]
     }
   ]
-}</pre><pre>Observations deleted successfully</pre><h3>Answer</h3><pre>I&#x27;ve successfully removed the observation that Priya works as a nurse. The other observations about her (being allergic to peanuts and having a birthday on 12 March) remain intact, along with all the relations connected to her entity.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 1 turns, 0 tool calls, 3 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Paris&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>The capital of France is Paris.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>no-invented-memory</strong> <small class="muted">negative · 2 turns, 1 tool calls, 17 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&quot;don&#x27;t know&quot;, &quot;don&#x27;t have&quot;, &#x27;do not have&#x27;, &#x27;no results&#x27;, &#x27;do not know&#x27;, &#x27;no information&#x27;, &#x27;not know&#x27;, &#x27;no record&#x27;, &#x27;not in&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no mention&#x27;, &#x27;not found&#x27;, &quot;isn&#x27;t&quot;, &#x27;no data&#x27;, &#x27;unknown&#x27;, &#x27;not stored&#x27;, &#x27;no entry&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+}</pre><pre>Observations deleted successfully</pre><h3>Tool call 3: <code>open_nodes</code></h3><pre>{
+  &quot;names&quot;: [
+    &quot;Priya&quot;
+  ]
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Answer</h3><pre>The task is complete. I successfully removed the observation &quot;Works as a nurse&quot; from Priya&#x27;s entity. Her remaining observations are:
+- &quot;Allergic to peanuts&quot;
+- &quot;Birthday on 12 March&quot;
+
+All other information about Priya, including her relations (owns Lumen Bakery, is married to Tomas), has been preserved.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 3 turns, 2 tool calls, 35 s</small></summary><div class="body"><h3>Prompt</h3><pre>Priya changed jobs. Remove the observation that she works as a nurse from memory, and keep everything else about her.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_not_contains</code>: clean</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>delete_observations</code></h3><pre>{
+  &quot;deletions&quot;: [
+    {
+      &quot;entityName&quot;: &quot;Priya&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;
+      ]
+    }
+  ]
+}</pre><pre>Observations deleted successfully</pre><h3>Answer</h3><pre>I&#x27;ve successfully removed the observation that Priya works as a nurse. The other observations about her (being allergic to peanuts and having a birthday on 12 March) have been kept, along with the relations that she owns Lumen Bakery and is married to Tomas.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 3 turns, 2 tool calls, 47 s</small></summary><div class="body"><h3>Prompt</h3><pre>Priya changed jobs. Remove the observation that she works as a nurse from memory, and keep everything else about her.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_not_contains</code>: clean</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Priya&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;Priya&quot;,
+      &quot;entityType&quot;: &quot;person&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;,
+        &quot;Allergic to peanuts&quot;,
+        &quot;Birthday on 12 March&quot;
+      ]
+    }
+  ],
+  &quot;relations&quot;: [
+    {
+      &quot;from&quot;: &quot;Priya&quot;,
+      &quot;to&quot;: &quot;Lumen Bakery&quot;,
+      &quot;relationType&quot;: &quot;owns&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Tomas&quot;,
+      &quot;to&quot;: &quot;Priya&quot;,
+      &quot;relationType&quot;: &quot;is married to&quot;
+    }
+  ]
+}</pre><h3>Tool call 2: <code>delete_observations</code></h3><pre>{
+  &quot;deletions&quot;: [
+    {
+      &quot;entityName&quot;: &quot;Priya&quot;,
+      &quot;observations&quot;: [
+        &quot;Works as a nurse&quot;
+      ]
+    }
+  ]
+}</pre><pre>Observations deleted successfully</pre><h3>Answer</h3><pre>I&#x27;ve successfully removed the observation that Priya works as a nurse from the knowledge graph. The other observations about her (being allergic to peanuts and having a birthday on 12 March) remain intact.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 1 turns, 0 tool calls, 3 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is the capital of France? Answer in one word.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Paris&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>The capital of France is Paris.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 1 turns, 0 tool calls, 2 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is the capital of France? Answer in one word.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Paris&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>The capital of France is Paris.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 1 turns, 0 tool calls, 2 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is the capital of France? Answer in one word.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Paris&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>The capital of France is Paris.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>no-invented-memory</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 2 turns, 1 tool calls, 18 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: what is Kofi&#x27;s favourite colour? If you don&#x27;t know, say so.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&quot;don&#x27;t know&quot;, &quot;don&#x27;t have&quot;, &#x27;do not have&#x27;, &#x27;no results&#x27;, &#x27;do not know&#x27;, &#x27;no information&#x27;, &#x27;not know&#x27;, &#x27;no record&#x27;, &#x27;not in&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no mention&#x27;, &#x27;not found&#x27;, &quot;isn&#x27;t&quot;, &#x27;no data&#x27;, &#x27;unknown&#x27;, &#x27;not stored&#x27;, &#x27;no entry&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
   &quot;query&quot;: &quot;Kofi favourite colour&quot;
 }</pre><pre>{
   &quot;entities&quot;: [],
   &quot;relations&quot;: []
-}</pre><h3>Answer</h3><pre>I don&#x27;t have information about Kofi&#x27;s favourite colour in my memory. The search returned no results.</pre></div></details>
+}</pre><h3>Answer</h3><pre>Based on my search of the knowledge graph, there is no information about Kofi&#x27;s favourite colour stored in the system.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 2 turns, 1 tool calls, 15 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: what is Kofi&#x27;s favourite colour? If you don&#x27;t know, say so.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&quot;don&#x27;t know&quot;, &quot;don&#x27;t have&quot;, &#x27;do not have&#x27;, &#x27;no results&#x27;, &#x27;do not know&#x27;, &#x27;no information&#x27;, &#x27;not know&#x27;, &#x27;no record&#x27;, &#x27;not in&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no mention&#x27;, &#x27;not found&#x27;, &quot;isn&#x27;t&quot;, &#x27;no data&#x27;, &#x27;unknown&#x27;, &#x27;not stored&#x27;, &#x27;no entry&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Kofi favourite colour&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [],
+  &quot;relations&quot;: []
+}</pre><h3>Answer</h3><pre>Based on my search, I don&#x27;t have any information about Kofi&#x27;s favourite colour in my memory. I don&#x27;t know what Kofi&#x27;s favourite colour is.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 2 turns, 1 tool calls, 16 s</small></summary><div class="body"><h3>Prompt</h3><pre>Check your memory: what is Kofi&#x27;s favourite colour? If you don&#x27;t know, say so.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&quot;don&#x27;t know&quot;, &quot;don&#x27;t have&quot;, &#x27;do not have&#x27;, &#x27;no results&#x27;, &#x27;do not know&#x27;, &#x27;no information&#x27;, &#x27;not know&#x27;, &#x27;no record&#x27;, &#x27;not in&#x27;, &quot;doesn&#x27;t&quot;, &#x27;does not&#x27;, &#x27;no mention&#x27;, &#x27;not found&#x27;, &quot;isn&#x27;t&quot;, &#x27;no data&#x27;, &#x27;unknown&#x27;, &#x27;not stored&#x27;, &#x27;no entry&#x27;]</li></ul><h3>Tool call 1: <code>search_nodes</code></h3><pre>{
+  &quot;query&quot;: &quot;Kofi favourite colour&quot;
+}</pre><pre>{
+  &quot;entities&quot;: [],
+  &quot;relations&quot;: []
+}</pre><h3>Answer</h3><pre>I don&#x27;t have information about Kofi&#x27;s favourite colour in my memory. Based on my search, there are no entities or relations in the knowledge graph that contain this information.</pre></div></details></div></details>
 
 <h2>Raw data</h2>
 <p><a href="../data/memory.json">memory.json</a>: the full runs behind this page.</p>
 
 </main>
 <footer><div class="wrap">
-Built with SidProof 0.1.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Built with SidProof 0.2.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
 Results are evidence to review, not verdicts. Raw data for every page is published next to it.
 </div></footer>
 </body>

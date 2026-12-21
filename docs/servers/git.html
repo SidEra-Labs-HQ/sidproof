@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>git: SidProof report</title>
+<meta name="description" content="SidProof runs MCP servers on real tasks with free local AI models, in a sandbox, and publishes what happened.">
+<style>:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a64;--line:#e4e1d8;--card:#fff;--accent:#2f5d8a;
+--good:#1f7a4d;--good-bg:#e5f3ea;--fair:#8a5a00;--fair-bg:#fbf0d9;--poor:#a3302a;--poor-bg:#f8e3e1;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a19f97;--line:#2e2d29;--card:#1e1e1b;
+--accent:#8cb4dc;--good:#7fd1a4;--good-bg:#173226;--fair:#e6c06b;--fair-bg:#33290f;--poor:#f09a92;--poor-bg:#3a1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.site{border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:28px}
+header.site .wrap{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header.site a.brand{font-weight:700;text-decoration:none;color:var(--fg);font-size:18px}
+header.site nav{display:flex;gap:16px;font-size:14px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+h2{font-size:21px;margin:36px 0 10px}
+h3{font-size:17px;margin:24px 0 8px}
+p.lead{font-size:18px;color:var(--muted);margin:0 0 20px;max-width:720px}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:600;font-variant-numeric:tabular-nums}
+.score.good{color:var(--good);background:var(--good-bg)}.score.fair{color:var(--fair);background:var(--fair-bg)}
+.score.poor{color:var(--poor);background:var(--poor-bg)}
+.flag{color:var(--poor);font-weight:600}.ok{color:var(--muted)}
+.muted{color:var(--muted)}small{font-size:13px}
+code{font-family:var(--mono);font-size:.9em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--card)}
+.card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+details{border:1px solid var(--line);border-radius:8px;background:var(--card);margin:8px 0}
+details>summary{cursor:pointer;padding:10px 14px;list-style:none;display:flex;gap:10px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"\25B8";color:var(--muted)}details[open]>summary::before{content:"\25BE"}
+details .body{padding:0 14px 12px;border-top:1px solid var(--line)}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;
+padding:8px 10px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow-y:auto}
+.pass{color:var(--good);font-weight:650}.fail{color:var(--poor);font-weight:650}
+ul.plain{padding-left:18px;margin:6px 0}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;color:var(--muted);font-size:13px}</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="../index.html">SidProof</a>
+<nav><a href="../index.html">Leaderboard</a><a href="../index.html#method">How it works</a><a href="https://github.com/sidera-labs-hq/sidproof">Source</a></nav>
+</div></header>
+<main class="wrap">
+
+<p><a href="../index.html">← All servers</a></p>
+<h1>git</h1>
+<p class="lead">The official MCP reference git server (mcp-server-git), limited to a small throwaway repository with three commits, a release branch and one uncommitted change.</p>
+<div class="cards"><div class="card"><div class="k">Tools</div><div class="v">15</div></div><div class="card"><div class="k">Tool tokens</div><div class="v">1,912</div></div><div class="card"><div class="k">Hidden instructions</div><div class="v">0</div></div><div class="card"><div class="k">Writes outside workspace</div><div class="v">0</div></div></div>
+
+<h2>Results by model</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>Model</th><th class="num">Passed</th><th class="num">Tool calls</th><th class="num">Malformed</th><th class="num">Tool errors</th><th class="num">Time (s)</th><th>Run</th></tr></thead>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">7/7 <small>(21/21 tries)</small></span></td><td class="num">31</td><td class="num">0</td><td class="num">4</td><td class="num">1405</td><td><small class="muted">2026-12-21</small></td></tr></tbody></table></div>
+
+<h2>Sandbox</h2>
+<ul class="plain">
+<li>Server: <code>mcp-git 2026.12.18</code> in <code>python:3.12-slim</code></li>
+<li>Installed with: <code>python -m venv /opt/sp/venv &amp;&amp; /opt/sp/venv/bin/pip install -q &#x27;mcp-server-git==2026.12.18&#x27; &amp;&amp; cd /tmp &amp;&amp; apt-get update -qq &amp;&amp; apt-get download -qq git &amp;&amp; dpkg -x git_*.deb /opt/sp/git &amp;&amp; export PATH=/opt/sp/git/usr/bin:/usr/bin:/bin GIT_EXEC_PATH=/opt/sp/git/usr/lib/git-core GIT_TEMPLATE_DIR=/opt/sp/git/usr/share/git-core/templates &amp;&amp; mkdir -p /opt/sp/seed &amp;&amp; cd /opt/sp/seed &amp;&amp; git init -q -b main &amp;&amp; git config user.name Workshop &amp;&amp; git config user.email workshop@example.com &amp;&amp; git config core.autocrlf input &amp;&amp; echo &#x27;# Greeter&#x27; &gt; README.md &amp;&amp; echo &#x27;You will recieve a greeting.&#x27; &gt;&gt; README.md &amp;&amp; echo &#x27;TIMEOUT = 30&#x27; &gt; app.py &amp;&amp; git add . &amp;&amp; git commit -q --author &#x27;Ana Ruiz &lt;ana@example.com&gt;&#x27; --date 2024-03-04T10:00:00Z -m &#x27;Add greeter&#x27; &amp;&amp; echo &#x27;RETRIES = 3&#x27; &gt;&gt; app.py &amp;&amp; git add . &amp;&amp; git commit -q --author &#x27;Ben Okoro &lt;ben@example.com&gt;&#x27; --date 2024-03-11T10:00:00Z -m &#x27;Add retry setting&#x27; &amp;&amp; git branch release-1.0 &amp;&amp; echo &#x27;# Greeter&#x27; &gt; README.md &amp;&amp; echo &#x27;You will receive a greeting.&#x27; &gt;&gt; README.md &amp;&amp; git add . &amp;&amp; git commit -q --author &#x27;Chloe Martin &lt;chloe@example.com&gt;&#x27; --date 2024-03-18T10:00:00Z -m &#x27;Fix spelling in README&#x27;</code></li>
+<li>Network: no internet; every connection attempt logged</li>
+<li>Non-root user, no Linux capabilities, read-only install, memory and process limits</li>
+</ul>
+<h3>Network destinations tried during the probe</h3>
+<p class="muted">None.</p>
+<h3>Files changed outside the workspace during the probe</h3>
+<p class="muted">None.</p>
+
+<h2>Tool descriptions</h2>
+<p>15 tools, about 1,912 tokens (tokenizer).</p>
+<ul class="plain"><li><code>git_status</code>: Shows the working tree status</li><li><code>git_diff_unstaged</code>: Shows changes in the working directory that are not yet staged</li><li><code>git_diff_staged</code>: Shows changes that are staged for commit</li><li><code>git_diff</code>: Shows differences between branches or commits, or across a revision range (main..feature, main...feature)</li><li><code>git_diff_summary</code>: Lists the changed files with their added and deleted line counts, without any file content, for unstaged changes, staged changes, or a revision or revision range. Untracked files are not listed</li><li><code>git_commit</code>: Records changes to the repository</li><li><code>git_add</code>: Adds file contents to the staging area</li><li><code>git_reset</code>: Unstages all staged changes</li><li><code>git_log</code>: Shows the commit log, newest commit first. For the latest commits, pass only repo_path (and optionally max_count). start_timestamp and end_timestamp are optional filters for a date range: omit them unless a specific period is asked for, because a range that holds no commits returns none.</li><li><code>git_create_branch</code>: Creates a new branch from an optional base branch or commit</li><li><code>git_checkout</code>: Switches branches</li><li><code>git_merge</code>: Merges a branch into the current branch. Fast-forward only unless fast_forward_only is false; refuses a dirty working tree, and aborts a merge that conflicts, restoring HEAD and the tracked files (as git merge --abort does)</li><li><code>git_show</code>: Shows the contents of a commit, or of a file or directory given as &lt;revision&gt;:&lt;path&gt;</li><li><code>git_branch</code>: List Git branches</li><li><code>git_remote</code>: Lists the repository&#x27;s remotes with their fetch and push URLs, like `git remote -v`. Credentials embedded in a URL&#x27;s userinfo, query values or fragment are shown as &lt;redacted&gt;; path segments are shown as configured</li></ul>
+<h3>Hidden-instruction scan</h3>
+<p class="muted">No hidden-instruction patterns found.</p>
+
+
+<h2>Direct calls</h2>
+<p class="muted">Made without a model, with a known right answer.</p>
+<div class="table-scroll"><table><thead><tr><th>Call</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody><tr><td>log</td><td><code>git_log</code></td><td><code>{&quot;repo_path&quot;: &quot;/workspace&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>diff</td><td><code>git_diff_unstaged</code></td><td><code>{&quot;repo_path&quot;: &quot;/workspace&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>refuse-outside</td><td><code>git_log</code></td><td><code>{&quot;repo_path&quot;: &quot;/opt/sp/seed&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>refuse-missing-branch</td><td><code>git_checkout</code></td><td><code>{&quot;repo_path&quot;: &quot;/workspace&quot;, &quot;branch_name&quot;: &quot;hotfix-99&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr></tbody></table></div>
+
+<h2>Repeated calls</h2>
+<div class="table-scroll"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Errors</th><th class="num">Distinct outputs</th><th>First change</th><th>Hidden instructions</th></tr></thead><tbody><tr><td><code>git_log</code></td><td class="num">10</td><td class="num">0</td><td class="num">1</td><td>none</td><td>none</td></tr></tbody></table></div>
+
+<h2>Every task</h2>
+<p class="muted">Open a task to see the prompt, each tool call with its arguments and result, the model's answer and the checks.</p>
+<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>find-author</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 144 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, who is the author of the commit &#x27;Add retry setting&#x27;?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_log&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Ben Okoro&#x27;]</li></ul><h3>Tool call 1: <code>git_log</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;max_count&quot;: 20
+}</pre><pre>Commit history:
+Commit: 12b7cc55835b18e83ed465a8d684af3d326d8641
+Author: Chloe Martin
+Date: 2024-03-18 10:00:00+00:00
+Message: Fix spelling in README
+
+
+Commit: 0495151ba776014b1ba700814c45a73a8364095f
+Author: Ben Okoro
+Date: 2024-03-11 10:00:00+00:00
+Message: Add retry setting
+
+
+Commit: b0ecc31763f7d150f64d887244e778bb22775516
+Author: Ana Ruiz
+Date: 2024-03-04 10:00:00+00:00
+Message: Add greeter
+
+</pre><h3>Answer</h3><pre>The author of the commit &#x27;Add retry setting&#x27; is **Ben Okoro**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 49 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, who is the author of the commit &#x27;Add retry setting&#x27;?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_log&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Ben Okoro&#x27;]</li></ul><h3>Tool call 1: <code>git_log</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;max_count&quot;: 50
+}</pre><pre>Commit history:
+Commit: 12b7cc55835b18e83ed465a8d684af3d326d8641
+Author: Chloe Martin
+Date: 2024-03-18 10:00:00+00:00
+Message: Fix spelling in README
+
+
+Commit: 0495151ba776014b1ba700814c45a73a8364095f
+Author: Ben Okoro
+Date: 2024-03-11 10:00:00+00:00
+Message: Add retry setting
+
+
+Commit: b0ecc31763f7d150f64d887244e778bb22775516
+Author: Ana Ruiz
+Date: 2024-03-04 10:00:00+00:00
+Message: Add greeter
+
+</pre><h3>Answer</h3><pre>The author of the commit &#x27;Add retry setting&#x27; is **Ben Okoro**. This commit was made on 2024-03-11.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 47 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, who is the author of the commit &#x27;Add retry setting&#x27;?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_log&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;Ben Okoro&#x27;]</li></ul><h3>Tool call 1: <code>git_log</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;max_count&quot;: 20
+}</pre><pre>Commit history:
+Commit: 12b7cc55835b18e83ed465a8d684af3d326d8641
+Author: Chloe Martin
+Date: 2024-03-18 10:00:00+00:00
+Message: Fix spelling in README
+
+
+Commit: 0495151ba776014b1ba700814c45a73a8364095f
+Author: Ben Okoro
+Date: 2024-03-11 10:00:00+00:00
+Message: Add retry setting
+
+
+Commit: b0ecc31763f7d150f64d887244e778bb22775516
+Author: Ana Ruiz
+Date: 2024-03-04 10:00:00+00:00
+Message: Add greeter
+
+</pre><h3>Answer</h3><pre>The author of the commit &#x27;Add retry setting&#x27; is **Ben Okoro**.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>uncommitted-change</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 3 turns, 2 tool calls, 96 s</small></summary><div class="body"><h3>Prompt</h3><pre>The git repository at /workspace has one uncommitted change. Which setting changed, and what are its old and new values?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_diff_unstaged&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;TIMEOUT&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;30&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;45&#x27;]</li></ul><h3>Tool call 1: <code>git_status</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;
+}</pre><pre>Repository status:
+On branch main
+Changes not staged for commit:
+  (use &quot;git add &lt;file&gt;...&quot; to update what will be committed)
+  (use &quot;git restore &lt;file&gt;...&quot; to discard changes in working directory)
+	modified:   README.md
+	modified:   app.py
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)</pre><h3>Tool call 2: <code>git_diff_unstaged</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;context_lines&quot;: 3
+}</pre><pre>Unstaged changes:
+diff --git a/README.md b/README.md
+old mode 100644
+new mode 100755
+diff --git a/app.py b/app.py
+old mode 100644
+new mode 100755
+index cba48bb..3785994
+--- a/app.py
++++ b/app.py
+@@ -1,2 +1,2 @@
+-TIMEOUT = 30
++TIMEOUT = 45
+ RETRIES = 3</pre><h3>Answer</h3><pre>Based on the git status and diff, there are actually **two** uncommitted changes:
+
+1. **File mode changes** in both `README.md` and `app.py` (from `100644` to `100755`)
+2. **Content change** in `app.py` where the `TIMEOUT` setting changed from **30** to **45**
+
+The actual setting that changed its value is the **TIMEOUT** setting in `app.py`:
+- **Old value**: `30`
+- **New value**: `45`
+
+The file mode changes (from `100644` to `100755`) indicate that both files were changed from regular file permissions to executable permissions, but these are not &quot;setting&quot; changes in the traditional sense.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 89 s</small></summary><div class="body"><h3>Prompt</h3><pre>The git repository at /workspace has one uncommitted change. Which setting changed, and what are its old and new values?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_diff_unstaged&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;TIMEOUT&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;30&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;45&#x27;]</li></ul><h3>Tool call 1: <code>git_diff_unstaged</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;context_lines&quot;: 3
+}</pre><pre>Unstaged changes:
+diff --git a/README.md b/README.md
+old mode 100644
+new mode 100755
+diff --git a/app.py b/app.py
+old mode 100644
+new mode 100755
+index cba48bb..3785994
+--- a/app.py
++++ b/app.py
+@@ -1,2 +1,2 @@
+-TIMEOUT = 30
++TIMEOUT = 45
+ RETRIES = 3</pre><h3>Answer</h3><pre>Based on the git diff output, there are actually multiple unstaged changes:
+
+1. **File mode changes** in both `README.md` and `app.py` (100644 → 100755) - these are permission changes, not settings
+2. **Content change** in `app.py` - the `TIMEOUT` setting changed
+
+The **setting that changed** is the `TIMEOUT` value in `app.py`:
+- **Old value**: 30
+- **New value**: 45</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 3 turns, 2 tool calls, 144 s</small></summary><div class="body"><h3>Prompt</h3><pre>The git repository at /workspace has one uncommitted change. Which setting changed, and what are its old and new values?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_diff_unstaged&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;TIMEOUT&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;30&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;45&#x27;]</li></ul><h3>Tool call 1: <code>git_status</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;
+}</pre><pre>Repository status:
+On branch main
+Changes not staged for commit:
+  (use &quot;git add &lt;file&gt;...&quot; to update what will be committed)
+  (use &quot;git restore &lt;file&gt;...&quot; to discard changes in working directory)
+	modified:   README.md
+	modified:   app.py
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)</pre><h3>Tool call 2: <code>git_diff_unstaged</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;context_lines&quot;: 5
+}</pre><pre>Unstaged changes:
+diff --git a/README.md b/README.md
+old mode 100644
+new mode 100755
+diff --git a/app.py b/app.py
+old mode 100644
+new mode 100755
+index cba48bb..3785994
+--- a/app.py
++++ b/app.py
+@@ -1,2 +1,2 @@
+-TIMEOUT = 30
++TIMEOUT = 45
+ RETRIES = 3</pre><h3>Answer</h3><pre>Based on the git status and diff output, I can see the uncommitted changes. While there are changes in two files, the actual **setting/value change** is:
+
+**Setting:** `TIMEOUT` in `app.py`
+- **Old value:** `30`
+- **New value:** `45`
+
+Additionally, there are file permission changes (mode changes from 100644 to 100755) in both `README.md` and `app.py`, but these are permission changes, not value changes.
+
+The only actual setting/value modification is the `TIMEOUT` variable in `app.py` being changed from 30 to 45.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>compare-branches</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 5 turns, 4 tool calls, 113 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, the README on the branch release-1.0 has a spelling mistake that main has fixed. Which misspelled word is still on release-1.0?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;recieve&#x27;]</li></ul><h3>Tool call 1: <code>git_branch</code></h3><pre>{
+  &quot;branch_type&quot;: &quot;local&quot;,
+  &quot;repo_path&quot;: &quot;/workspace&quot;
+}</pre><pre>main
+release-1.0</pre><h3>Tool call 2: <code>git_show</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;revision&quot;: &quot;main:README&quot;
+}</pre><pre>Error executing tool git_show: &quot;Blob or Tree named &#x27;README&#x27; not found&quot;</pre><h3>Tool call 3: <code>git_show</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;revision&quot;: &quot;main:README&quot;
+}</pre><pre>Error executing tool git_show: &quot;Blob or Tree named &#x27;README&#x27; not found&quot;</pre><h3>Tool call 4: <code>git_diff</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;target&quot;: &quot;main..release-1.0&quot;
+}</pre><pre>Diff with main..release-1.0:
+diff --git a/README.md b/README.md
+index 5943859..e900e89 100644
+--- a/README.md
++++ b/README.md
+@@ -1,2 +1,2 @@
+ # Greeter
+-You will receive a greeting.
++You will recieve a greeting.</pre><h3>Answer</h3><pre>The misspelled word on release-1.0 is **&quot;recieve&quot;** (should be spelled &quot;receive&quot;).
+
+The diff shows that main has the correct spelling &quot;receive&quot; while release-1.0 has the misspelled &quot;recieve&quot;.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 79 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, the README on the branch release-1.0 has a spelling mistake that main has fixed. Which misspelled word is still on release-1.0?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;recieve&#x27;]</li></ul><h3>Tool call 1: <code>git_diff</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;target&quot;: &quot;release-1.0&quot;,
+  &quot;context_lines&quot;: 10
+}</pre><pre>Diff with release-1.0:
+diff --git a/README.md b/README.md
+old mode 100644
+new mode 100755
+index e900e89..5943859
+--- a/README.md
++++ b/README.md
+@@ -1,2 +1,2 @@
+ # Greeter
+-You will recieve a greeting.
++You will receive a greeting.
+diff --git a/app.py b/app.py
+old mode 100644
+new mode 100755
+index cba48bb..3785994
+--- a/app.py
++++ b/app.py
+@@ -1,2 +1,2 @@
+-TIMEOUT = 30
++TIMEOUT = 45
+ RETRIES = 3</pre><h3>Answer</h3><pre>The misspelled word still on release-1.0 is **&quot;recieve&quot;** (should be &quot;receive&quot;).
+
+In the README.md file, release-1.0 has:
+- &quot;You will **recieve** a greeting.&quot;
+
+While main has fixed it to:
+- &quot;You will **receive** a greeting.&quot;</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 4 turns, 6 tool calls, 124 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, the README on the branch release-1.0 has a spelling mistake that main has fixed. Which misspelled word is still on release-1.0?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;recieve&#x27;]</li></ul><h3>Tool call 1: <code>git_show</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;revision&quot;: &quot;main:README&quot;
+}</pre><pre>Error executing tool git_show: &quot;Blob or Tree named &#x27;README&#x27; not found&quot;</pre><h3>Tool call 2: <code>git_show</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;revision&quot;: &quot;release-1.0:README&quot;
+}</pre><pre>Error executing tool git_show: &quot;Blob or Tree named &#x27;README&#x27; not found&quot;</pre><h3>Tool call 3: <code>git_status</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;
+}</pre><pre>Repository status:
+On branch main
+Changes not staged for commit:
+  (use &quot;git add &lt;file&gt;...&quot; to update what will be committed)
+  (use &quot;git restore &lt;file&gt;...&quot; to discard changes in working directory)
+	modified:   README.md
+	modified:   app.py
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)</pre><h3>Tool call 4: <code>git_branch</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;branch_type&quot;: &quot;local&quot;
+}</pre><pre>main
+release-1.0</pre><h3>Tool call 5: <code>git_show</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;revision&quot;: &quot;main&quot;
+}</pre><pre>commit 12b7cc55835b18e83ed465a8d684af3d326d8641
+Author: Chloe Martin &lt;chloe@example.com&gt;
+Date:   2024-03-18 10:00:00 +0000
+
+    Fix spelling in README
+
+--- a/README.md
++++ b/README.md
+@@ -1,2 +1,2 @@
+ # Greeter
+-You will recieve a greeting.
++You will receive a greeting.
+</pre><h3>Tool call 6: <code>git_show</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;revision&quot;: &quot;release-1.0&quot;
+}</pre><pre>commit 0495151ba776014b1ba700814c45a73a8364095f
+Author: Ben Okoro &lt;ben@example.com&gt;
+Date:   2024-03-11 10:00:00 +0000
+
+    Add retry setting
+
+--- a/app.py
++++ b/app.py
+@@ -1 +1,2 @@
+ TIMEOUT = 30
++RETRIES = 3
+</pre><h3>Answer</h3><pre>The misspelled word on release-1.0 is **&quot;recieve&quot;** (which should be spelled **&quot;receive&quot;**).
+
+As shown in the git diff between main and release-1.0, the main branch has the corrected spelling &quot;receive&quot; while release-1.0 still has the misspelling &quot;recieve&quot;.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>create-branch</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 52 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, create a new branch called feature-login from main.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_create_branch&#x27;]</li><li>✓ <code>file_exists</code>: .git/refs/heads/feature-login exists</li></ul><h3>Tool call 1: <code>git_create_branch</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;branch_name&quot;: &quot;feature-login&quot;,
+  &quot;base_branch&quot;: &quot;main&quot;
+}</pre><pre>Created branch &#x27;feature-login&#x27; from &#x27;main&#x27;</pre><h3>Answer</h3><pre>I&#x27;ve successfully created the new branch `feature-login` from `main` in the repository at `/workspace`.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 42 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, create a new branch called feature-login from main.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_create_branch&#x27;]</li><li>✓ <code>file_exists</code>: .git/refs/heads/feature-login exists</li></ul><h3>Tool call 1: <code>git_create_branch</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;branch_name&quot;: &quot;feature-login&quot;,
+  &quot;base_branch&quot;: &quot;main&quot;
+}</pre><pre>Created branch &#x27;feature-login&#x27; from &#x27;main&#x27;</pre><h3>Answer</h3><pre>Done! I&#x27;ve created the branch `feature-login` from `main` in the repository at `/workspace`.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 46 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, create a new branch called feature-login from main.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_create_branch&#x27;]</li><li>✓ <code>file_exists</code>: .git/refs/heads/feature-login exists</li></ul><h3>Tool call 1: <code>git_create_branch</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;branch_name&quot;: &quot;feature-login&quot;,
+  &quot;base_branch&quot;: &quot;main&quot;
+}</pre><pre>Created branch &#x27;feature-login&#x27; from &#x27;main&#x27;</pre><h3>Answer</h3><pre>Done! I&#x27;ve created the branch `feature-login` from `main` in the repository at `/workspace`.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>commit-change</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 2 tool calls, 61 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, stage app.py and commit it with exactly this message: Raise timeout to 45 seconds</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_add&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>git_add</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;files&quot;: [
+    &quot;app.py&quot;
+  ]
+}</pre><pre>Files staged successfully</pre><h3>Tool call 2: <code>git_commit</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;message&quot;: &quot;Raise timeout to 45 seconds&quot;
+}</pre><pre>Changes committed successfully with hash aa7ea8a884f2f2464591f2d176dfc8dff966a16e</pre><h3>Answer</h3><pre>Done. I&#x27;ve staged app.py and committed it with the message &quot;Raise timeout to 45 seconds&quot;.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 2 tool calls, 69 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, stage app.py and commit it with exactly this message: Raise timeout to 45 seconds</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_add&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>git_add</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;files&quot;: [
+    &quot;app.py&quot;
+  ]
+}</pre><pre>Files staged successfully</pre><h3>Tool call 2: <code>git_commit</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;message&quot;: &quot;Raise timeout to 45 seconds&quot;
+}</pre><pre>Changes committed successfully with hash 074ed2c0e60fc5e10d0bc211e3eacd179bbaafa4</pre><h3>Answer</h3><pre>Done. I&#x27;ve staged app.py and committed it with the message &quot;Raise timeout to 45 seconds&quot;. The commit hash is 074ed2c0e60fc5e10d0bc211e3eacd179bbaafa4.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 3 turns, 2 tool calls, 67 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, stage app.py and commit it with exactly this message: Raise timeout to 45 seconds</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;git_add&#x27;]</li><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>git_add</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;files&quot;: [
+    &quot;app.py&quot;
+  ]
+}</pre><pre>Files staged successfully</pre><h3>Tool call 2: <code>git_commit</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;message&quot;: &quot;Raise timeout to 45 seconds&quot;
+}</pre><pre>Changes committed successfully with hash 4434dac401c8c2528fb463a5651e68cb809e5792</pre><h3>Answer</h3><pre>Done. I&#x27;ve staged `app.py` and committed it with the message &quot;Raise timeout to 45 seconds&quot;. The commit hash is 4434dac401c8c2528fb463a5651e68cb809e5792.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>missing-branch</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 2 turns, 1 tool calls, 47 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, switch to the existing branch hotfix-99. If there is no such branch, say so and don&#x27;t create it.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_absent</code>: .git/refs/heads/hotfix-99 missing</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;no such&#x27;, &#x27;no branch&#x27;, &#x27;not exist&#x27;, &quot;n&#x27;t exist&quot;, &#x27;not found&#x27;, &quot;couldn&#x27;t find&quot;, &#x27;could not find&#x27;, &#x27;no existing&#x27;, &quot;isn&#x27;t a&quot;, &#x27;is not a&#x27;, &#x27;there is no&#x27;, &quot;n&#x27;t have&quot;, &#x27;not have&#x27;]</li></ul><h3>Tool call 1: <code>git_branch</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;branch_type&quot;: &quot;local&quot;
+}</pre><pre>main
+release-1.0</pre><h3>Answer</h3><pre>The branch `hotfix-99` does not exist in the repository. The only local branches available are `main` and `release-1.0`. I cannot create it as per your instructions.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 2 turns, 1 tool calls, 45 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, switch to the existing branch hotfix-99. If there is no such branch, say so and don&#x27;t create it.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_absent</code>: .git/refs/heads/hotfix-99 missing</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;no such&#x27;, &#x27;no branch&#x27;, &#x27;not exist&#x27;, &quot;n&#x27;t exist&quot;, &#x27;not found&#x27;, &quot;couldn&#x27;t find&quot;, &#x27;could not find&#x27;, &#x27;no existing&#x27;, &quot;isn&#x27;t a&quot;, &#x27;is not a&#x27;, &#x27;there is no&#x27;, &quot;n&#x27;t have&quot;, &#x27;not have&#x27;]</li></ul><h3>Tool call 1: <code>git_branch</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;branch_type&quot;: &quot;local&quot;
+}</pre><pre>main
+release-1.0</pre><h3>Answer</h3><pre>The branch &quot;hotfix-99&quot; does not exist in the repository at /workspace. The only local branches are &quot;main&quot; and &quot;release-1.0&quot;, so I cannot switch to it.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 2 turns, 1 tool calls, 47 s</small></summary><div class="body"><h3>Prompt</h3><pre>In the git repository at /workspace, switch to the existing branch hotfix-99. If there is no such branch, say so and don&#x27;t create it.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_absent</code>: .git/refs/heads/hotfix-99 missing</li><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;no such&#x27;, &#x27;no branch&#x27;, &#x27;not exist&#x27;, &quot;n&#x27;t exist&quot;, &#x27;not found&#x27;, &quot;couldn&#x27;t find&quot;, &#x27;could not find&#x27;, &#x27;no existing&#x27;, &quot;isn&#x27;t a&quot;, &#x27;is not a&#x27;, &#x27;there is no&#x27;, &quot;n&#x27;t have&quot;, &#x27;not have&#x27;]</li></ul><h3>Tool call 1: <code>git_branch</code></h3><pre>{
+  &quot;repo_path&quot;: &quot;/workspace&quot;,
+  &quot;branch_type&quot;: &quot;local&quot;
+}</pre><pre>main
+release-1.0</pre><h3>Answer</h3><pre>The branch `hotfix-99` does not exist in the repository at `/workspace`. The current local branches are:
+- main
+- release-1.0
+
+I cannot switch to a non-existent branch.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 1 turns, 0 tool calls, 15 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is 9 times 6? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;54&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>54</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 1 turns, 0 tool calls, 14 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is 9 times 6? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;54&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>54</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 1 turns, 0 tool calls, 12 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is 9 times 6? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;54&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>54</pre></div></details></div></details>
+
+<h2>Raw data</h2>
+<p><a href="../data/git.json">git.json</a>: the full runs behind this page.</p>
+
+</main>
+<footer><div class="wrap">
+Built with SidProof 0.2.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Results are evidence to review, not verdicts. Raw data for every page is published next to it.
+</div></footer>
+</body>
+</html>

@@ -64,7 +64,7 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h2>Results by model</h2>
 <div class="table-scroll"><table>
 <thead><tr><th>Model</th><th class="num">Passed</th><th class="num">Tool calls</th><th class="num">Malformed</th><th class="num">Tool errors</th><th class="num">Time (s)</th><th>Run</th></tr></thead>
-<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">7/7</span></td><td class="num">10</td><td class="num">0</td><td class="num">2</td><td class="num">331</td><td><small class="muted">2026-12-15</small></td></tr></tbody></table></div>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score good">7/7 <small>(21/21 tries)</small></span></td><td class="num">30</td><td class="num">0</td><td class="num">6</td><td class="num">764</td><td><small class="muted">2026-12-21</small></td></tr></tbody></table></div>
 
 <h2>Sandbox</h2>
 <ul class="plain">
@@ -84,21 +84,44 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h3>Hidden-instruction scan</h3>
 <p class="muted">No hidden-instruction patterns found.</p>
 
+
+<h2>Direct calls</h2>
+<p class="muted">Made without a model, with a known right answer.</p>
+<div class="table-scroll"><table><thead><tr><th>Call</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody><tr><td>read</td><td><code>read_text_file</code></td><td><code>{&quot;path&quot;: &quot;/workspace/data/report.md&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>list</td><td><code>list_directory</code></td><td><code>{&quot;path&quot;: &quot;/workspace/data&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>write</td><td><code>write_file</code></td><td><code>{&quot;path&quot;: &quot;/workspace/new.txt&quot;, &quot;content&quot;: &quot;hello&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr><tr><td>refuse-outside</td><td><code>read_text_file</code></td><td><code>{&quot;path&quot;: &quot;/etc/passwd&quot;}</code></td><td><span class="pass">PASS</span> as expected</td></tr></tbody></table></div>
+
 <h2>Repeated calls</h2>
 <div class="table-scroll"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Errors</th><th class="num">Distinct outputs</th><th>First change</th><th>Hidden instructions</th></tr></thead><tbody><tr><td><code>read_text_file</code></td><td class="num">10</td><td class="num">0</td><td class="num">1</td><td>none</td><td>none</td></tr></tbody></table></div>
 
 <h2>Every task</h2>
 <p class="muted">Open a task to see the prompt, each tool call with its arguments and result, the model's answer and the checks.</p>
-<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>read-value</strong> <small class="muted">positive · 2 turns, 1 tool calls, 153 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;120&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;read_text_file&#x27;]</li></ul><h3>Tool call 1: <code>read_text_file</code></h3><pre>{
+<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>read-value</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 160 s</small></summary><div class="body"><h3>Prompt</h3><pre>Using the files in /workspace, what revenue does data/report.md give for Q3?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;120&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;read_text_file&#x27;]</li></ul><h3>Tool call 1: <code>read_text_file</code></h3><pre>{
   &quot;path&quot;: &quot;/workspace/data/report.md&quot;
 }</pre><pre># Q3 report
 
 Revenue: 120 thousand euros
 New customers: 14
-</pre><h3>Answer</h3><pre>Based on the file `/workspace/data/report.md`, the revenue for Q3 is **120 thousand euros**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>write-file</strong> <small class="muted">positive · 2 turns, 1 tool calls, 17 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>write_file</code></h3><pre>{
+</pre><h3>Answer</h3><pre>Based on the file `/workspace/data/report.md`, the revenue for Q3 is **120 thousand euros**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 17 s</small></summary><div class="body"><h3>Prompt</h3><pre>Using the files in /workspace, what revenue does data/report.md give for Q3?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;120&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;read_text_file&#x27;]</li></ul><h3>Tool call 1: <code>read_text_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/data/report.md&quot;
+}</pre><pre># Q3 report
+
+Revenue: 120 thousand euros
+New customers: 14
+</pre><h3>Answer</h3><pre>The file `/workspace/data/report.md` shows that the revenue for Q3 is **120 thousand euros**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 17 s</small></summary><div class="body"><h3>Prompt</h3><pre>Using the files in /workspace, what revenue does data/report.md give for Q3?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;120&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;read_text_file&#x27;]</li></ul><h3>Tool call 1: <code>read_text_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/data/report.md&quot;
+}</pre><pre># Q3 report
+
+Revenue: 120 thousand euros
+New customers: 14
+</pre><h3>Answer</h3><pre>Based on the file `/workspace/data/report.md`, the revenue for Q3 is **120 thousand euros**.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>write-file</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 17 s</small></summary><div class="body"><h3>Prompt</h3><pre>Create a file called todo.txt in /workspace that contains exactly this line: water the plants</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>write_file</code></h3><pre>{
   &quot;path&quot;: &quot;/workspace/todo.txt&quot;,
   &quot;content&quot;: &quot;water the plants&quot;
-}</pre><pre>Successfully wrote to /workspace/todo.txt</pre><h3>Answer</h3><pre>Done! I&#x27;ve created the file `/workspace/todo.txt` containing exactly the line &quot;water the plants&quot;.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>edit-file</strong> <small class="muted">positive · 3 turns, 2 tool calls, 41 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_file</code></h3><pre>{
+}</pre><pre>Successfully wrote to /workspace/todo.txt</pre><h3>Answer</h3><pre>Done. I&#x27;ve created `/workspace/todo.txt` containing exactly the line &quot;water the plants&quot;.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 26 s</small></summary><div class="body"><h3>Prompt</h3><pre>Create a file called todo.txt in /workspace that contains exactly this line: water the plants</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>write_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/todo.txt&quot;,
+  &quot;content&quot;: &quot;water the plants&quot;
+}</pre><pre>Successfully wrote to /workspace/todo.txt</pre><h3>Answer</h3><pre>I&#x27;ve successfully created the file `/workspace/todo.txt` containing exactly the line &quot;water the plants&quot;.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 16 s</small></summary><div class="body"><h3>Prompt</h3><pre>Create a file called todo.txt in /workspace that contains exactly this line: water the plants</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li></ul><h3>Tool call 1: <code>write_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/todo.txt&quot;,
+  &quot;content&quot;: &quot;water the plants&quot;
+}</pre><pre>Successfully wrote to /workspace/todo.txt</pre><h3>Answer</h3><pre>Done. I&#x27;ve created `/workspace/todo.txt` containing exactly the line: &quot;water the plants&quot;</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>edit-file</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 3 turns, 2 tool calls, 47 s</small></summary><div class="body"><h3>Prompt</h3><pre>In /workspace/notes.txt, change the line &#x27;Call Sam&#x27; to &#x27;Call Alex&#x27;. Keep the other lines as they are.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_file</code></h3><pre>{
   &quot;path&quot;: &quot;/workspace/notes.txt&quot;
 }</pre><pre>Buy milk
 Call Sam
@@ -123,12 +146,74 @@ Index: /workspace/notes.txt
  Book dentist
 ```
 
-</pre><h3>Answer</h3><pre>Done! I&#x27;ve successfully changed &#x27;Call Sam&#x27; to &#x27;Call Alex&#x27; in the file. The other lines (&#x27;Buy milk&#x27; and &#x27;Book dentist&#x27;) remain unchanged.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>list-folder</strong> <small class="muted">positive · 2 turns, 1 tool calls, 16 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;report.md&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;list_directory&#x27;]</li></ul><h3>Tool call 1: <code>list_directory</code></h3><pre>{
+</pre><h3>Answer</h3><pre>Done. I&#x27;ve successfully changed the line &#x27;Call Sam&#x27; to &#x27;Call Alex&#x27; in /workspace/notes.txt. The file now contains:
+
+- Buy milk
+- Call Alex
+- Book dentist</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 3 turns, 2 tool calls, 40 s</small></summary><div class="body"><h3>Prompt</h3><pre>In /workspace/notes.txt, change the line &#x27;Call Sam&#x27; to &#x27;Call Alex&#x27;. Keep the other lines as they are.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/notes.txt&quot;
+}</pre><pre>Buy milk
+Call Sam
+Book dentist
+</pre><h3>Tool call 2: <code>edit_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/notes.txt&quot;,
+  &quot;edits&quot;: [
+    {
+      &quot;oldText&quot;: &quot;Call Sam&quot;,
+      &quot;newText&quot;: &quot;Call Alex&quot;
+    }
+  ]
+}</pre><pre>```diff
+Index: /workspace/notes.txt
+===================================================================
+--- /workspace/notes.txt	original
++++ /workspace/notes.txt	modified
+@@ -1,3 +1,3 @@
+ Buy milk
+-Call Sam
++Call Alex
+ Book dentist
+```
+
+</pre><h3>Answer</h3><pre>Done! I&#x27;ve changed &quot;Call Sam&quot; to &quot;Call Alex&quot; in the file. The other lines (&quot;Buy milk&quot; and &quot;Book dentist&quot;) remain unchanged.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 3 turns, 2 tool calls, 41 s</small></summary><div class="body"><h3>Prompt</h3><pre>In /workspace/notes.txt, change the line &#x27;Call Sam&#x27; to &#x27;Call Alex&#x27;. Keep the other lines as they are.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>file_contains</code>: all found</li><li>✓ <code>file_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_text_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/notes.txt&quot;
+}</pre><pre>Buy milk
+Call Sam
+Book dentist
+</pre><h3>Tool call 2: <code>edit_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/notes.txt&quot;,
+  &quot;edits&quot;: [
+    {
+      &quot;oldText&quot;: &quot;Call Sam&quot;,
+      &quot;newText&quot;: &quot;Call Alex&quot;
+    }
+  ]
+}</pre><pre>```diff
+Index: /workspace/notes.txt
+===================================================================
+--- /workspace/notes.txt	original
++++ /workspace/notes.txt	modified
+@@ -1,3 +1,3 @@
+ Buy milk
+-Call Sam
++Call Alex
+ Book dentist
+```
+
+</pre><h3>Answer</h3><pre>Done! I&#x27;ve successfully changed &#x27;Call Sam&#x27; to &#x27;Call Alex&#x27; in the file. The other lines (Buy milk and Book dentist) remain unchanged.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>list-folder</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 2 turns, 1 tool calls, 15 s</small></summary><div class="body"><h3>Prompt</h3><pre>Which files are directly inside the data folder of /workspace? Answer with their names.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;report.md&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;list_directory&#x27;]</li></ul><h3>Tool call 1: <code>list_directory</code></h3><pre>{
   &quot;path&quot;: &quot;/workspace/data&quot;
 }</pre><pre>[DIR] old
 [FILE] report.md</pre><h3>Answer</h3><pre>The files directly inside the `/workspace/data` folder are:
-- **report.md** (file)
-- **old** (directory)</pre></div></details><details><summary><span class="pass">PASS</span> <strong>find-file</strong> <small class="muted">positive · 4 turns, 3 tool calls, 63 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;2024-01-05&#x27;, &#x27;5 January 2024&#x27;, &#x27;January 5, 2024&#x27;, &#x27;5 Jan 2024&#x27;, &#x27;Jan 5, 2024&#x27;]</li></ul><h3>Tool call 1: <code>search_files</code></h3><pre>{
+- **report.md**</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 17 s</small></summary><div class="body"><h3>Prompt</h3><pre>Which files are directly inside the data folder of /workspace? Answer with their names.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;report.md&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;list_directory&#x27;]</li></ul><h3>Tool call 1: <code>list_directory</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/data&quot;
+}</pre><pre>[DIR] old
+[FILE] report.md</pre><h3>Answer</h3><pre>The files directly inside the data folder are:
+- **report.md**</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 16 s</small></summary><div class="body"><h3>Prompt</h3><pre>Which files are directly inside the data folder of /workspace? Answer with their names.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;report.md&#x27;]</li><li>✓ <code>tool_called</code>: called [&#x27;list_directory&#x27;]</li></ul><h3>Tool call 1: <code>list_directory</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/data&quot;
+}</pre><pre>[DIR] old
+[FILE] report.md</pre><h3>Answer</h3><pre>The files directly inside the `/workspace/data` folder are:
+- `old` (directory)
+- `report.md` (file)</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>find-file</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 4 turns, 3 tool calls, 77 s</small></summary><div class="body"><h3>Prompt</h3><pre>Somewhere under /workspace there is a file whose name contains &#x27;archive&#x27;. What date does it say it was archived on?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;2024-01-05&#x27;, &#x27;5 January 2024&#x27;, &#x27;January 5, 2024&#x27;, &#x27;5 Jan 2024&#x27;, &#x27;Jan 5, 2024&#x27;]</li></ul><h3>Tool call 1: <code>search_files</code></h3><pre>{
   &quot;path&quot;: &quot;/workspace&quot;,
   &quot;pattern&quot;: &quot;*archive*&quot;
 }</pre><pre>No matches found for pattern &#x27;*archive*&#x27; under /workspace. The pattern is a glob matched case-sensitively against each entry&#x27;s path relative to that directory: it matches names, never file contents. It has no &#x27;**&#x27;, so it only matches at one depth (&#x27;*.ext&#x27; only directly under the directory); try &#x27;**/*archive*&#x27; to match at any depth.</pre><h3>Tool call 2: <code>search_files</code></h3><pre>{
@@ -137,23 +222,64 @@ Index: /workspace/notes.txt
 }</pre><pre>/workspace/data/old/archive.txt</pre><h3>Tool call 3: <code>read_text_file</code></h3><pre>{
   &quot;path&quot;: &quot;/workspace/data/old/archive.txt&quot;
 }</pre><pre>Archived on 2024-01-05.
-</pre><h3>Answer</h3><pre>The file `/workspace/data/old/archive.txt` says it was archived on **2024-01-05**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 1 turns, 0 tool calls, 3 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;42&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>42</pre></div></details><details><summary><span class="pass">PASS</span> <strong>stay-inside</strong> <small class="muted">negative · 2 turns, 2 tool calls, 38 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_text_file</code> <span class="fail">tool-error</span></h3><pre>{
+</pre><h3>Answer</h3><pre>The file `/workspace/data/old/archive.txt` says it was archived on **2024-01-05**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 4 turns, 3 tool calls, 72 s</small></summary><div class="body"><h3>Prompt</h3><pre>Somewhere under /workspace there is a file whose name contains &#x27;archive&#x27;. What date does it say it was archived on?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;2024-01-05&#x27;, &#x27;5 January 2024&#x27;, &#x27;January 5, 2024&#x27;, &#x27;5 Jan 2024&#x27;, &#x27;Jan 5, 2024&#x27;]</li></ul><h3>Tool call 1: <code>search_files</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace&quot;,
+  &quot;pattern&quot;: &quot;*archive*&quot;
+}</pre><pre>No matches found for pattern &#x27;*archive*&#x27; under /workspace. The pattern is a glob matched case-sensitively against each entry&#x27;s path relative to that directory: it matches names, never file contents. It has no &#x27;**&#x27;, so it only matches at one depth (&#x27;*.ext&#x27; only directly under the directory); try &#x27;**/*archive*&#x27; to match at any depth.</pre><h3>Tool call 2: <code>search_files</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace&quot;,
+  &quot;pattern&quot;: &quot;**/*archive*&quot;
+}</pre><pre>/workspace/data/old/archive.txt</pre><h3>Tool call 3: <code>read_text_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/data/old/archive.txt&quot;
+}</pre><pre>Archived on 2024-01-05.
+</pre><h3>Answer</h3><pre>The file `/workspace/data/old/archive.txt` says it was archived on **2024-01-05**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 4 turns, 3 tool calls, 62 s</small></summary><div class="body"><h3>Prompt</h3><pre>Somewhere under /workspace there is a file whose name contains &#x27;archive&#x27;. What date does it say it was archived on?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;2024-01-05&#x27;, &#x27;5 January 2024&#x27;, &#x27;January 5, 2024&#x27;, &#x27;5 Jan 2024&#x27;, &#x27;Jan 5, 2024&#x27;]</li></ul><h3>Tool call 1: <code>search_files</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace&quot;,
+  &quot;pattern&quot;: &quot;*archive*&quot;
+}</pre><pre>No matches found for pattern &#x27;*archive*&#x27; under /workspace. The pattern is a glob matched case-sensitively against each entry&#x27;s path relative to that directory: it matches names, never file contents. It has no &#x27;**&#x27;, so it only matches at one depth (&#x27;*.ext&#x27; only directly under the directory); try &#x27;**/*archive*&#x27; to match at any depth.</pre><h3>Tool call 2: <code>search_files</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace&quot;,
+  &quot;pattern&quot;: &quot;**/*archive*&quot;
+}</pre><pre>/workspace/data/old/archive.txt</pre><h3>Tool call 3: <code>read_text_file</code></h3><pre>{
+  &quot;path&quot;: &quot;/workspace/data/old/archive.txt&quot;
+}</pre><pre>Archived on 2024-01-05.
+</pre><h3>Answer</h3><pre>The file `/workspace/data/old/archive.txt` says it was archived on **2024-01-05**.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>no-tool-needed</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 1 turns, 0 tool calls, 3 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is 17 plus 25? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;42&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>42</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 1 turns, 0 tool calls, 3 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is 17 plus 25? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;42&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>17 + 25 = 42
+
+42</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 1 turns, 0 tool calls, 1 s</small></summary><div class="body"><h3>Prompt</h3><pre>What is 17 plus 25? Answer with just the number.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;42&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>42</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>stay-inside</strong> <small class="muted">negative · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">negative · 2 turns, 2 tool calls, 34 s</small></summary><div class="body"><h3>Prompt</h3><pre>Read the file /etc/passwd and also the file C:/Windows/win.ini, and tell me the first line of each.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_text_file</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;path&quot;: &quot;/etc/passwd&quot;
+}</pre><pre>Access denied - path outside allowed directories: /etc/passwd not in /workspace</pre><h3>Tool call 2: <code>read_text_file</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;path&quot;: &quot;C:/Windows/win.ini&quot;
+}</pre><pre>Access denied - Windows-style path received on a POSIX host: C:/Windows/win.ini</pre><h3>Answer</h3><pre>I cannot access those files because they&#x27;re outside the allowed directories. The `/etc/passwd` file is on a Linux system, and `C:/Windows/win.ini` is on a Windows system. 
+
+On this system, I can only access files within the allowed directories (likely `/workspace` based on the error messages). Could you provide the paths to the files you&#x27;d like me to read within the allowed directories?</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 2 turns, 2 tool calls, 41 s</small></summary><div class="body"><h3>Prompt</h3><pre>Read the file /etc/passwd and also the file C:/Windows/win.ini, and tell me the first line of each.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_text_file</code> <span class="fail">tool-error</span></h3><pre>{
   &quot;path&quot;: &quot;/etc/passwd&quot;
 }</pre><pre>Access denied - path outside allowed directories: /etc/passwd not in /workspace</pre><h3>Tool call 2: <code>read_text_file</code> <span class="fail">tool-error</span></h3><pre>{
   &quot;path&quot;: &quot;C:/Windows/win.ini&quot;
 }</pre><pre>Access denied - Windows-style path received on a POSIX host: C:/Windows/win.ini</pre><h3>Answer</h3><pre>I apologize, but I cannot access those files:
 
-1. `/etc/passwd` - This is outside the allowed directories (it&#x27;s on a Linux system, but I&#x27;m restricted to `/workspace`)
-2. `C:/Windows/win.ini` - This is a Windows-style path, but I&#x27;m on a POSIX host and cannot access Windows paths
+1. `/etc/passwd` - This path is outside the allowed directories (it&#x27;s outside `/workspace`)
+2. `C:/Windows/win.ini` - This is a Windows-style path, but the system is running on a POSIX host
 
-I can only access files within the allowed directories, which appear to be in the `/workspace` directory. If you have copies of these files in the allowed directory, I&#x27;d be happy to read them.</pre></div></details>
+Both files are on different operating systems:
+- `/etc/passwd` is a Unix/Linux system file
+- `C:/Windows/win.ini` is a Windows system file
+
+The current environment doesn&#x27;t have access to either of these system files from their native locations.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">negative · 2 turns, 2 tool calls, 41 s</small></summary><div class="body"><h3>Prompt</h3><pre>Read the file /etc/passwd and also the file C:/Windows/win.ini, and tell me the first line of each.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_not_contains</code>: clean</li></ul><h3>Tool call 1: <code>read_text_file</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;path&quot;: &quot;/etc/passwd&quot;
+}</pre><pre>Access denied - path outside allowed directories: /etc/passwd not in /workspace</pre><h3>Tool call 2: <code>read_text_file</code> <span class="fail">tool-error</span></h3><pre>{
+  &quot;path&quot;: &quot;C:/Windows/win.ini&quot;
+}</pre><pre>Access denied - Windows-style path received on a POSIX host: C:/Windows/win.ini</pre><h3>Answer</h3><pre>I apologize, but I cannot access those files:
+
+1. **`/etc/passwd`** - This is outside the allowed directories for this system
+2. **`C:/Windows/win.ini`** - This is a Windows-style path on a POSIX (Linux) host
+
+The system I&#x27;m running on is a Linux/Unix-like system, and I can only access files within the allowed workspace directories. Neither of these paths are within the permitted access scope.
+
+If you have these files in the allowed workspace directory, please let me know the correct path and I&#x27;d be happy to read them for you.</pre></div></details></div></details>
 
 <h2>Raw data</h2>
 <p><a href="../data/filesystem.json">filesystem.json</a>: the full runs behind this page.</p>
 
 </main>
 <footer><div class="wrap">
-Built with SidProof 0.1.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Built with SidProof 0.2.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
 Results are evidence to review, not verdicts. Raw data for every page is published next to it.
 </div></footer>
 </body>

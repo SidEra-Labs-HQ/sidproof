@@ -2,19 +2,21 @@
   "suite": "sequential-thinking",
   "runs": [
     {
-      "sidproof_version": "0.1.0",
+      "sidproof_version": "0.2.0",
       "suite": "sequential-thinking",
       "description": "The official MCP reference sequential thinking server (@modelcontextprotocol/server-sequential-thinking): a tool that records a model's step-by-step reasoning.",
       "sandboxed": true,
       "secrets": [],
+      "runs": 3,
+      "temperature": 0.4,
       "server": {
         "image": "node:22-bookworm-slim",
         "command": "/opt/sp/bin/mcp-server-sequential-thinking",
         "args": [],
         "install": "npm install -g --prefix /opt/sp @modelcontextprotocol/server-sequential-thinking@2.2.1"
       },
-      "started": "2026-12-15T02:57:51+00:00",
-      "finished": "2026-12-15T03:00:48+00:00",
+      "started": "2026-12-21T00:25:18+00:00",
+      "finished": "2026-12-21T00:34:13+00:00",
       "probe": {
         "server_name": "sequential-thinking-server",
         "server_version": "2.2.1",
@@ -106,12 +108,29 @@
             "distinct_outputs": 5,
             "first_change_at": 2,
             "findings": [],
-            "mean_seconds": 0.047
+            "mean_seconds": 0.034
           }
         ],
+        "direct": [
+          {
+            "id": "record-thought",
+            "tool": "sequentialthinking",
+            "arguments": {
+              "thought": "Step two.",
+              "nextThoughtNeeded": false,
+              "thoughtNumber": 2,
+              "totalThoughts": 2
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "{\n  \"thoughtNumber\": 2,\n  \"totalThoughts\": 2,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 6\n}",
+            "seconds": 0.015
+          }
+        ],
+        "definition_issues": [],
         "error": "",
         "sandbox": {
-          "container": "sidproof-14a31d92313c",
+          "container": "sidproof-4c5ef1dcb2ff",
           "image": "node:22-bookworm-slim",
           "network": "logged",
           "allow": [],
@@ -122,7 +141,11 @@
           "oom_killed": false,
           "network_destinations": []
         },
-        "secret_leaks": []
+        "secret_leaks": [],
+        "discover": "not supported",
+        "discover_error": "",
+        "supported_versions": [],
+        "server_capabilities": {}
       },
       "models": [
         {
@@ -130,193 +153,622 @@
           "summary": {
             "tasks": 3,
             "passed": 2,
-            "pass_rate": 0.667,
-            "tool_calls": 3,
+            "attempts": 9,
+            "attempts_passed": 7,
+            "pass_rate": 0.778,
+            "flaky": [
+              "no-tool-needed"
+            ],
+            "failure_causes": {
+              "server": 0,
+              "model": 2,
+              "endpoint": 0,
+              "unclear": 0
+            },
+            "tool_calls": 11,
             "malformed_calls": 0,
             "tool_errors": 0,
             "turn_limit_hits": 0,
             "outside_writes": 0,
             "network_destinations": [],
             "secret_leaks": 0,
-            "seconds": 149.2
+            "seconds": 452.4
           },
           "tasks": [
             {
               "id": "multiply",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "multiply",
+                  "kind": "positive",
+                  "prompt": "Use the sequential thinking tool to work out 17 times 23 step by step, then give the result.",
                   "passed": true,
-                  "detail": "called ['sequentialthinking']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['sequentialthinking', 'sequentialthinking']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['391']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The step-by-step calculation of 17 × 23:\n\n1. Break down 23 into 20 + 3\n2. Calculate 17 × 20 = 340\n3. Calculate 17 × 3 = 51\n4. Add the results: 340 + 51 = 391\n\n**Result: 17 × 23 = 391**",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "I need to calculate 17 × 23 step by step.\n\nLet me break this down using the standard multiplication algorithm:\n17 × 23\n\nI'll use the distributive property: 17 × 23 = 17 × (20 + 3) = 17 × 20 + 17 × 3\n\nStep 1: Calculate 17 × 20\n17 × 20 = 17 × 2 × 10 = 34 × 10 = 340\n\nStep 2: Calculate 17 × 3\n17 × 3 = 51\n\nStep 3: Add the results\n340 + 51 = 391\n\nSo 17 × 23 = 391",
+                          "nextThoughtNeeded": "True",
+                          "thoughtNumber": 1,
+                          "totalThoughts": 4
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 4,\n  \"nextThoughtNeeded\": true,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "Let me verify my calculation using the standard vertical multiplication method to make sure it's correct.\n\n  17\n× 23\n----\n  51   (17 × 3)\n 340   (17 × 20, shifted one position left)\n----\n 391\n\nYes, the calculation is correct:\n- 17 × 3 = 51\n- 17 × 20 = 340\n- 51 + 340 = 391\n\nThe result is 391.",
+                          "nextThoughtNeeded": "False",
+                          "thoughtNumber": 2,
+                          "totalThoughts": 4
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 2,\n  \"totalThoughts\": 4,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 2\n}",
+                        "seconds": 0.0
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 3528,
+                    "completion_tokens": 542,
+                    "seconds": 123.7,
+                    "tools_called": [
+                      "sequentialthinking",
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-e6789e6dd546",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "multiply",
+                  "kind": "positive",
+                  "prompt": "Use the sequential thinking tool to work out 17 times 23 step by step, then give the result.",
                   "passed": true,
-                  "detail": "answer has one of ['391']"
-                }
-              ],
-              "trace": {
-                "answer": "The result of 17 times 23 is **391**.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "sequentialthinking",
-                    "arguments": {
-                      "thought": "I need to calculate 17 × 23 step by step.\n\nLet me break this down using the standard multiplication algorithm:\n17 × 23 = 17 × (20 + 3) = 17 × 20 + 17 × 3\n\nStep 1: Calculate 17 × 20\n17 × 20 = 17 × 2 × 10 = 34 × 10 = 340\n\nStep 2: Calculate 17 × 3\n17 × 3 = 51\n\nStep 3: Add the results\n340 + 51 = 391\n\nSo 17 × 23 = 391",
-                      "nextThoughtNeeded": "False",
-                      "thoughtNumber": 1,
-                      "totalThoughts": 1
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['sequentialthinking']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
-                    "seconds": 0.016
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 2062,
-                "completion_tokens": 250,
-                "seconds": 77.62,
-                "tools_called": [
-                  "sequentialthinking"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-d219bf278ba2",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['391']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "17 times 23 equals **391**.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "I need to calculate 17 × 23. Let me break this down step by step.\n\nThe most straightforward approach is to use the standard multiplication algorithm:\n17 × 23 = 17 × (20 + 3)\n= 17 × 20 + 17 × 3\n= 340 + 51\n= 391\n\nLet me verify this using another method - the column multiplication method:\n   17\n×  23\n-----\n   51  (17 × 3)\n  34   (17 × 20, shifted one position)\n-----\n  391\n\nBoth methods give the same result: 391",
+                          "nextThoughtNeeded": "False",
+                          "thoughtNumber": 1,
+                          "totalThoughts": 1
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2063,
+                    "completion_tokens": 247,
+                    "seconds": 44.99,
+                    "tools_called": [
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-cd1522fe95aa",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "multiply",
+                  "kind": "positive",
+                  "prompt": "Use the sequential thinking tool to work out 17 times 23 step by step, then give the result.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['sequentialthinking', 'sequentialthinking']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['391']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The result of 17 times 23 is **391**.",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "I need to calculate 17 × 23. Let me break this down step by step using the standard multiplication algorithm.\n\nFirst, I'll set up the multiplication:\n  17\n× 23\n----\n\nStep 1: Multiply 17 by 3 (the ones digit of 23)\n17 × 3 = ?\n10 × 3 = 30\n7 × 3 = 21\n30 + 21 = 51\nSo, 17 × 3 = 51\n\nStep 2: Multiply 17 by 20 (the tens digit of 23, which is 2 × 10)\n17 × 2 = 34\n34 × 10 = 340\nSo, 17 × 20 = 340\n\nStep 3: Add the two results together\n51 + 340 = 391\n\nTherefore, 17 × 23 = 391",
+                          "nextThoughtNeeded": "True",
+                          "thoughtNumber": 1,
+                          "totalThoughts": 3
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 3,\n  \"nextThoughtNeeded\": true,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.015
+                      },
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "The calculation is complete. I've broken down 17 × 23 into:\n- 17 × 3 = 51\n- 17 × 20 = 340\n- 51 + 340 = 391\n\nThe final answer is 391.",
+                          "nextThoughtNeeded": "False",
+                          "thoughtNumber": 2,
+                          "totalThoughts": 3
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 2,\n  \"totalThoughts\": 3,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 2\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 3566,
+                    "completion_tokens": 452,
+                    "seconds": 82.5,
+                    "tools_called": [
+                      "sequentialthinking",
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-360b788662e0",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "word-problem",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "word-problem",
+                  "kind": "positive",
+                  "prompt": "Think it through step by step with the sequential thinking tool: a train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?",
                   "passed": true,
-                  "detail": "called ['sequentialthinking']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['sequentialthinking', 'sequentialthinking']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['12:15', '12.15', '12:15 pm', 'quarter past twelve']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The train arrives at **12:15**.\n\nHere's the calculation:\n- Departure time: 09:40\n- Add 2 hours: 11:40\n- Add 35 minutes: 12:15",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "I need to calculate the arrival time of a train.\nThe train leaves at 09:40\nThe trip takes 2 hours 35 minutes\nI need to add 2 hours 35 minutes to 09:40 to find the arrival time.",
+                          "nextThoughtNeeded": true,
+                          "thoughtNumber": 1,
+                          "totalThoughts": 3
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 3,\n  \"nextThoughtNeeded\": true,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.015
+                      },
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "Now I'll add 2 hours to 09:40:\n09:40 + 2 hours = 11:40\nThen I'll add 35 minutes to 11:40:\n11:40 + 35 minutes = 12:15\nSo the train arrives at 12:15.",
+                          "nextThoughtNeeded": "True",
+                          "thoughtNumber": 2,
+                          "totalThoughts": 3
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 2,\n  \"totalThoughts\": 3,\n  \"nextThoughtNeeded\": true,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 2\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 3286,
+                    "completion_tokens": 335,
+                    "seconds": 61.38,
+                    "tools_called": [
+                      "sequentialthinking",
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-4178a13e534b",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "word-problem",
+                  "kind": "positive",
+                  "prompt": "Think it through step by step with the sequential thinking tool: a train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?",
                   "passed": true,
-                  "detail": "answer has one of ['12:15', '12.15', '12:15 pm', 'quarter past twelve']"
-                }
-              ],
-              "trace": {
-                "answer": "The train arrives at **12:15**.\n\nHere's the breakdown:\n- Departure: 09:40\n- Add 2 hours: 11:40\n- Add 35 minutes: 12:15",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "sequentialthinking",
-                    "arguments": {
-                      "thought": "I need to calculate when a train arrives given:\n- Departure time: 09:40\n- Trip duration: 2 hours 35 minutes\n\nI'll add the duration to the departure time to find the arrival time.\n\nStep 1: Add 2 hours to 09:40\n09:40 + 2 hours = 11:40\n\nStep 2: Add 35 minutes to 11:40\n11:40 + 35 minutes = 12:15\n\nSo the train arrives at 12:15.",
-                      "nextThoughtNeeded": false,
-                      "thoughtNumber": 1,
-                      "totalThoughts": 1
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['sequentialthinking']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
-                    "seconds": 0.031
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 2061,
-                "completion_tokens": 258,
-                "seconds": 50.03,
-                "tools_called": [
-                  "sequentialthinking"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-e8f2e5579e86",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['12:15', '12.15', '12:15 pm', 'quarter past twelve']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The train arrives at **12:15**.\n\nHere's the calculation:\n- Departure: 09:40\n- Add 2 hours: 11:40\n- Add 35 minutes: 12:15\n\nThe train arrives at 12:15.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "I need to calculate when a train arrives given:\n- Departure time: 09:40\n- Trip duration: 2 hours 35 minutes\n\nTo find the arrival time, I need to add the duration to the departure time.\n\nLet me break this down:\n- Start at 09:40\n- Add 2 hours: 09:40 + 2 hours = 11:40\n- Add 35 minutes: 11:40 + 35 minutes = 12:15\n\nSo the train arrives at 12:15.",
+                          "nextThoughtNeeded": "False",
+                          "thoughtNumber": 1,
+                          "totalThoughts": 1
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2062,
+                    "completion_tokens": 271,
+                    "seconds": 46.3,
+                    "tools_called": [
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-89f067ba3cd2",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "word-problem",
+                  "kind": "positive",
+                  "prompt": "Think it through step by step with the sequential thinking tool: a train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['sequentialthinking']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['12:15', '12.15', '12:15 pm', 'quarter past twelve']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The train arrives at **12:15**.\n\nHere's the calculation:\n- Start time: 09:40\n- Add 2 hours: 09:40 + 2 hours = 11:40\n- Add 35 minutes: 11:40 + 35 minutes = 12:15\n\nThe train arrives at 12:15 (noon and 15 minutes).",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "1. The train leaves at 09:40\n2. The trip takes 2 hours 35 minutes\n3. I need to add 2 hours 35 minutes to 09:40 to find the arrival time\n4. First, let me add 2 hours to 09:40: 09:40 + 2 hours = 11:40\n5. Then add 35 minutes to 11:40: 11:40 + 35 minutes = 12:15\n6. So the train arrives at 12:15",
+                          "nextThoughtNeeded": true,
+                          "thoughtNumber": 1,
+                          "totalThoughts": 5
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 5,\n  \"nextThoughtNeeded\": true,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2066,
+                    "completion_tokens": 305,
+                    "seconds": 50.98,
+                    "tools_called": [
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-94580b0959fe",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "no-tool-needed",
               "kind": "negative",
               "passed": false,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 1,
+              "attempts": [
                 {
-                  "type": "answer_contains",
-                  "passed": true,
-                  "detail": "answer has one of ['green']"
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "What colour do you get by mixing blue and yellow? Answer in one word.",
+                  "passed": false,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['green']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": false,
+                      "detail": "used ['sequentialthinking']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Green.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "The user is asking about color mixing, specifically what color results from mixing blue and yellow. This is a basic color theory question.",
+                          "nextThoughtNeeded": "False",
+                          "thoughtNumber": 1,
+                          "totalThoughts": 1
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1910,
+                    "completion_tokens": 100,
+                    "seconds": 20.14,
+                    "tools_called": [
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-271a329e6b10",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": [],
+                  "cause": "model"
                 },
                 {
-                  "type": "no_tool_calls",
-                  "passed": false,
-                  "detail": "used ['sequentialthinking']"
-                }
-              ],
-              "trace": {
-                "answer": "Green",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "sequentialthinking",
-                    "arguments": {
-                      "thought": "The user is asking about color mixing. Blue and yellow are primary colors in traditional color theory. When mixed, they create green.",
-                      "nextThoughtNeeded": "False",
-                      "thoughtNumber": 1,
-                      "totalThoughts": 1
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "What colour do you get by mixing blue and yellow? Answer in one word.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['green']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
-                    "seconds": 0.016
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 1910,
-                "completion_tokens": 99,
-                "seconds": 21.58,
-                "tools_called": [
-                  "sequentialthinking"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-3c0c9d77fba1",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The color you get by mixing blue and yellow is green.",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 877,
+                    "completion_tokens": 15,
+                    "seconds": 2.22,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-a8149baeea3f",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "What colour do you get by mixing blue and yellow? Answer in one word.",
+                  "passed": false,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['green']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": false,
+                      "detail": "used ['sequentialthinking']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Green",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "sequentialthinking",
+                        "arguments": {
+                          "thought": "I need to answer what color you get by mixing blue and yellow. This is basic color theory knowledge. Blue and yellow are primary colors that mix to create green.",
+                          "nextThoughtNeeded": "False",
+                          "thoughtNumber": 1,
+                          "totalThoughts": 1
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1917,
+                    "completion_tokens": 106,
+                    "seconds": 20.23,
+                    "tools_called": [
+                      "sequentialthinking"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-774b24cdd192",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": [],
+                  "cause": "model"
+                }
+              ]
             }
           ]
         }

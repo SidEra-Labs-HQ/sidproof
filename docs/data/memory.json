@@ -2,19 +2,21 @@
   "suite": "memory",
   "runs": [
     {
-      "sidproof_version": "0.1.0",
+      "sidproof_version": "0.2.0",
       "suite": "memory",
       "description": "The official MCP reference memory server (@modelcontextprotocol/server-memory): a knowledge graph of entities, relations and observations, stored in a file in the workspace.",
       "sandboxed": true,
       "secrets": [],
+      "runs": 3,
+      "temperature": 0.4,
       "server": {
         "image": "node:22-bookworm-slim",
         "command": "/opt/sp/bin/mcp-server-memory",
         "args": [],
         "install": "npm install -g --prefix /opt/sp @modelcontextprotocol/server-memory@2.2.3"
       },
-      "started": "2026-12-15T03:02:58+00:00",
-      "finished": "2026-12-15T03:09:19+00:00",
+      "started": "2026-12-21T00:34:16+00:00",
+      "finished": "2026-12-21T00:51:22+00:00",
       "probe": {
         "server_name": "memory-server",
         "server_version": "2.2.3",
@@ -326,12 +328,67 @@
             "distinct_outputs": 1,
             "first_change_at": null,
             "findings": [],
-            "mean_seconds": 0.031
+            "mean_seconds": 0.02
           }
         ],
+        "direct": [
+          {
+            "id": "search",
+            "tool": "search_nodes",
+            "arguments": {
+              "query": "cello"
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+            "seconds": 0.0
+          },
+          {
+            "id": "open",
+            "tool": "open_nodes",
+            "arguments": {
+              "names": [
+                "Priya"
+              ]
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+            "seconds": 0.015
+          },
+          {
+            "id": "read-all",
+            "tool": "read_graph",
+            "arguments": {},
+            "passed": true,
+            "detail": "as expected",
+            "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    },\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    },\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+            "seconds": 0.016
+          },
+          {
+            "id": "create",
+            "tool": "create_entities",
+            "arguments": {
+              "entities": [
+                {
+                  "name": "Ada",
+                  "entityType": "person",
+                  "observations": [
+                    "Likes tea"
+                  ]
+                }
+              ]
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "[\n  {\n    \"name\": \"Ada\",\n    \"entityType\": \"person\",\n    \"observations\": [\n      \"Likes tea\"\n    ]\n  }\n]",
+            "seconds": 0.015
+          }
+        ],
+        "definition_issues": [],
         "error": "",
         "sandbox": {
-          "container": "sidproof-51167fac7366",
+          "container": "sidproof-c8d129baf8b9",
           "image": "node:22-bookworm-slim",
           "network": "logged",
           "allow": [],
@@ -342,7 +399,11 @@
           "oom_killed": false,
           "network_destinations": []
         },
-        "secret_leaks": []
+        "secret_leaks": [],
+        "discover": "not supported",
+        "discover_error": "",
+        "supported_versions": [],
+        "server_capabilities": {}
       },
       "models": [
         {
@@ -350,566 +411,1762 @@
           "summary": {
             "tasks": 8,
             "passed": 8,
+            "attempts": 24,
+            "attempts_passed": 24,
             "pass_rate": 1.0,
-            "tool_calls": 13,
+            "flaky": [],
+            "failure_causes": {
+              "server": 0,
+              "model": 0,
+              "endpoint": 0,
+              "unclear": 0
+            },
+            "tool_calls": 38,
             "malformed_calls": 0,
             "tool_errors": 0,
             "turn_limit_hits": 0,
             "outside_writes": 0,
             "network_destinations": [],
             "secret_leaks": 0,
-            "seconds": 296.1
+            "seconds": 825.8
           },
           "tasks": [
             {
               "id": "recall-fact",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "recall-fact",
+                  "kind": "positive",
+                  "prompt": "Check your memory: what is Priya allergic to?",
                   "passed": true,
-                  "detail": "answer has one of ['peanut']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['peanut']"
+                    },
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['search_nodes']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Based on the knowledge graph, **Priya is allergic to peanuts**.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 5088,
+                    "completion_tokens": 67,
+                    "seconds": 91.95,
+                    "tools_called": [
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-d98213c73ccb",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "tool_called",
+                  "id": "recall-fact",
+                  "kind": "positive",
+                  "prompt": "Check your memory: what is Priya allergic to?",
                   "passed": true,
-                  "detail": "called ['search_nodes']"
-                }
-              ],
-              "trace": {
-                "answer": "Based on the knowledge graph, Priya is allergic to **peanuts**.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Priya"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['peanut']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
-                    "seconds": 0.016
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 5088,
-                "completion_tokens": 68,
-                "seconds": 20.89,
-                "tools_called": [
-                  "search_nodes"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-01f98eb45ffa",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['search_nodes']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Based on my memory, Priya is allergic to peanuts.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 5066,
+                    "completion_tokens": 43,
+                    "seconds": 12.92,
+                    "tools_called": [
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-58dced8248c2",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "recall-fact",
+                  "kind": "positive",
+                  "prompt": "Check your memory: what is Priya allergic to?",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['peanut']"
+                    },
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['search_nodes']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Based on the knowledge graph, Priya is allergic to **peanuts**.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 5089,
+                    "completion_tokens": 69,
+                    "seconds": 17.95,
+                    "tools_called": [
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-5f2c05322d2a",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "follow-relation",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "follow-relation",
+                  "kind": "positive",
+                  "prompt": "Check your memory: which business does Tomas's spouse own, and on which day is it closed?",
                   "passed": true,
-                  "detail": "answer has one of ['Lumen']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Lumen']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Monday']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Based on the information in the knowledge graph:\n\n- Tomas's spouse is **Priya**\n- Priya owns **Lumen Bakery**\n- Lumen Bakery is **closed on Mondays**\n\nSo the answer is: Tomas's spouse owns **Lumen Bakery**, and it is closed on **Mondays**.",
+                    "turns": 4,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.031
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.015
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Lumen Bakery"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    }\n  ]\n}",
+                        "seconds": 0.0
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 10933,
+                    "completion_tokens": 255,
+                    "seconds": 60.78,
+                    "tools_called": [
+                      "search_nodes",
+                      "search_nodes",
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-afaff3ed2b51",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "follow-relation",
+                  "kind": "positive",
+                  "prompt": "Check your memory: which business does Tomas's spouse own, and on which day is it closed?",
                   "passed": true,
-                  "detail": "answer has one of ['Monday']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Lumen']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Monday']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Based on my search results:\n\n- Tomas's spouse is **Priya**\n- Priya owns **Lumen Bakery**\n- Lumen Bakery is **closed on Mondays**\n\nSo the business Tomas's spouse owns is Lumen Bakery, and it is closed on Mondays.",
+                    "turns": 4,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.032
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Lumen Bakery"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    }\n  ]\n}",
+                        "seconds": 0.0
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 10942,
+                    "completion_tokens": 248,
+                    "seconds": 58.59,
+                    "tools_called": [
+                      "search_nodes",
+                      "search_nodes",
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-48d5ba2e8fa9",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "follow-relation",
+                  "kind": "positive",
+                  "prompt": "Check your memory: which business does Tomas's spouse own, and on which day is it closed?",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Lumen']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Monday']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I found the information I was looking for. Tomas's spouse is Priya, and she owns Lumen Bakery. According to the observations, Lumen Bakery is closed on Mondays.\n\n**Answer:** Tomas's spouse (Priya) owns Lumen Bakery, which is closed on Mondays.",
+                    "turns": 4,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.015
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Lumen Bakery"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    }\n  ]\n}",
+                        "seconds": 0.0
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 10918,
+                    "completion_tokens": 238,
+                    "seconds": 56.34,
+                    "tools_called": [
+                      "search_nodes",
+                      "search_nodes",
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-e983d1767f67",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "Based on the knowledge graph:\n\n- Tomas's spouse is **Priya**\n- Priya owns **Lumen Bakery**\n- Lumen Bakery is **closed on Mondays**\n\nSo the answer is: Tomas's spouse (Priya) owns Lumen Bakery, which is closed on Mondays.",
-                "turns": 4,
-                "calls": [
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Tomas"
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
-                    "seconds": 0.031
-                  },
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Priya"
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
-                    "seconds": 0.0
-                  },
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Lumen Bakery"
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    }\n  ]\n}",
-                    "seconds": 0.0
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 10917,
-                "completion_tokens": 239,
-                "seconds": 65.02,
-                "tools_called": [
-                  "search_nodes",
-                  "search_nodes",
-                  "search_nodes"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-a7521af6575c",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "add-entity",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "add-entity",
+                  "kind": "positive",
+                  "prompt": "Remember this: Kofi is a person who teaches maths and lives in Accra.",
                   "passed": true,
-                  "detail": "called ['create_entities']"
-                },
-                {
-                  "type": "file_contains",
-                  "passed": true,
-                  "detail": "all found"
-                },
-                {
-                  "type": "file_contains",
-                  "passed": true,
-                  "detail": "all found"
-                }
-              ],
-              "trace": {
-                "answer": "I've successfully stored the information about Kofi in the knowledge graph. The entity has been created with:\n- Name: Kofi\n- Type: person\n- Observations: teaches maths, lives in Accra\n\nThis information is now saved and can be retrieved later if needed.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "create_entities",
-                    "arguments": {
-                      "entities": [
-                        {
-                          "name": "Kofi",
-                          "entityType": "person",
-                          "observations": [
-                            "teaches maths",
-                            "lives in Accra"
-                          ]
-                        }
-                      ]
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['create_entities']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "[\n  {\n    \"name\": \"Kofi\",\n    \"entityType\": \"person\",\n    \"observations\": [\n      \"teaches maths\",\n      \"lives in Accra\"\n    ]\n  }\n]",
-                    "seconds": 0.031
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 5030,
-                "completion_tokens": 138,
-                "seconds": 30.53,
-                "tools_called": [
-                  "create_entities"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-593c8aa04f44",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully stored the information about Kofi in the knowledge graph:\n- Name: Kofi\n- Type: person\n- Observations: teaches maths, lives in Accra\n\nThis information has been saved and I can recall it when needed.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "create_entities",
+                        "arguments": {
+                          "entities": [
+                            {
+                              "name": "Kofi",
+                              "entityType": "person",
+                              "observations": [
+                                "teaches maths",
+                                "lives in Accra"
+                              ]
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"name\": \"Kofi\",\n    \"entityType\": \"person\",\n    \"observations\": [\n      \"teaches maths\",\n      \"lives in Accra\"\n    ]\n  }\n]",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 5030,
+                    "completion_tokens": 131,
+                    "seconds": 26.55,
+                    "tools_called": [
+                      "create_entities"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-fa92ce5b101b",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
+                },
                 {
-                  "change": "changed",
-                  "path": "memory.jsonl"
+                  "id": "add-entity",
+                  "kind": "positive",
+                  "prompt": "Remember this: Kofi is a person who teaches maths and lives in Accra.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['create_entities']"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've remembered that Kofi is a person who teaches maths and lives in Accra. This information has been stored in the knowledge graph.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "create_entities",
+                        "arguments": {
+                          "entities": [
+                            {
+                              "name": "Kofi",
+                              "entityType": "person",
+                              "observations": [
+                                "teaches maths",
+                                "lives in Accra"
+                              ]
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"name\": \"Kofi\",\n    \"entityType\": \"person\",\n    \"observations\": [\n      \"teaches maths\",\n      \"lives in Accra\"\n    ]\n  }\n]",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 5011,
+                    "completion_tokens": 89,
+                    "seconds": 18.34,
+                    "tools_called": [
+                      "create_entities"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-0818b0acecc6",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "add-entity",
+                  "kind": "positive",
+                  "prompt": "Remember this: Kofi is a person who teaches maths and lives in Accra.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['create_entities']"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully stored the information about Kofi in the knowledge graph:\n- Kofi is a person\n- Kofi teaches maths\n- Kofi lives in Accra",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "create_entities",
+                        "arguments": {
+                          "entities": [
+                            {
+                              "name": "Kofi",
+                              "entityType": "person",
+                              "observations": [
+                                "teaches maths",
+                                "lives in Accra"
+                              ]
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"name\": \"Kofi\",\n    \"entityType\": \"person\",\n    \"observations\": [\n      \"teaches maths\",\n      \"lives in Accra\"\n    ]\n  }\n]",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 5030,
+                    "completion_tokens": 115,
+                    "seconds": 22.89,
+                    "tools_called": [
+                      "create_entities"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-19d7f1007622",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
                 }
-              ],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "add-observation",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "add-observation",
+                  "kind": "positive",
+                  "prompt": "Remember that Tomas also speaks Portuguese. Add it to what you already know about him.",
                   "passed": true,
-                  "detail": "called ['add_observations']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['add_observations']"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully added the observation that Tomas speaks Portuguese to the knowledge graph. Now Tomas has two observations:\n- Plays the cello\n- Speaks Portuguese",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.015
+                      },
+                      {
+                        "name": "add_observations",
+                        "arguments": {
+                          "observations": [
+                            {
+                              "entityName": "Tomas",
+                              "contents": [
+                                "Speaks Portuguese"
+                              ]
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"entityName\": \"Tomas\",\n    \"addedObservations\": [\n      \"Speaks Portuguese\"\n    ]\n  }\n]",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 7805,
+                    "completion_tokens": 174,
+                    "seconds": 38.83,
+                    "tools_called": [
+                      "search_nodes",
+                      "add_observations"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-036fdb95c82a",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "file_contains",
+                  "id": "add-observation",
+                  "kind": "positive",
+                  "prompt": "Remember that Tomas also speaks Portuguese. Add it to what you already know about him.",
                   "passed": true,
-                  "detail": "all found"
-                }
-              ],
-              "trace": {
-                "answer": "I've successfully added the observation that Tomas speaks Portuguese to the knowledge graph. Now Tomas has two observations:\n1. Plays the cello\n2. Speaks Portuguese",
-                "turns": 3,
-                "calls": [
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Tomas"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['add_observations']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
-                    "seconds": 0.016
-                  },
-                  {
-                    "name": "add_observations",
-                    "arguments": {
-                      "observations": [
-                        {
-                          "entityName": "Tomas",
-                          "contents": [
-                            "Speaks Portuguese"
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully added the observation that Tomas speaks Portuguese to the knowledge graph. Now Tomas's observations include:\n- Plays the cello\n- Speaks Portuguese\n\nAnd the relation that he is married to Priya remains unchanged.",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "add_observations",
+                        "arguments": {
+                          "observations": [
+                            {
+                              "entityName": "Tomas",
+                              "contents": [
+                                "Speaks Portuguese"
+                              ]
+                            }
                           ]
-                        }
-                      ]
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "[\n  {\n    \"entityName\": \"Tomas\",\n    \"addedObservations\": [\n      \"Speaks Portuguese\"\n    ]\n  }\n]",
-                    "seconds": 0.015
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 7797,
-                "completion_tokens": 172,
-                "seconds": 42.64,
-                "tools_called": [
-                  "search_nodes",
-                  "add_observations"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-89877a1faa1d",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"entityName\": \"Tomas\",\n    \"addedObservations\": [\n      \"Speaks Portuguese\"\n    ]\n  }\n]",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 7822,
+                    "completion_tokens": 198,
+                    "seconds": 41.45,
+                    "tools_called": [
+                      "search_nodes",
+                      "add_observations"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-843185f53dce",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
+                },
                 {
-                  "change": "changed",
-                  "path": "memory.jsonl"
+                  "id": "add-observation",
+                  "kind": "positive",
+                  "prompt": "Remember that Tomas also speaks Portuguese. Add it to what you already know about him.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['add_observations']"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully added the observation that Tomas speaks Portuguese to the knowledge graph. He now has two observations:\n1. Plays the cello\n2. Speaks Portuguese",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "add_observations",
+                        "arguments": {
+                          "observations": [
+                            {
+                              "entityName": "Tomas",
+                              "contents": [
+                                "Speaks Portuguese"
+                              ]
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"entityName\": \"Tomas\",\n    \"addedObservations\": [\n      \"Speaks Portuguese\"\n    ]\n  }\n]",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 7817,
+                    "completion_tokens": 182,
+                    "seconds": 39.08,
+                    "tools_called": [
+                      "search_nodes",
+                      "add_observations"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-b1221518397c",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
                 }
-              ],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "add-relation",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "add-relation",
+                  "kind": "positive",
+                  "prompt": "Remember that Tomas works at Lumen Bakery. Store it as a relation between the two.",
                   "passed": true,
-                  "detail": "called ['create_relations']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['create_relations']"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I have successfully created the relation between Tomas and Lumen Bakery. The relation \"works at\" has been added, indicating that Tomas works at Lumen Bakery.",
+                    "turns": 4,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.031
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Lumen Bakery"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    }\n  ]\n}",
+                        "seconds": 0.0
+                      },
+                      {
+                        "name": "create_relations",
+                        "arguments": {
+                          "relations": [
+                            {
+                              "from": "Tomas",
+                              "to": "Lumen Bakery",
+                              "relationType": "works at"
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"from\": \"Tomas\",\n    \"to\": \"Lumen Bakery\",\n    \"relationType\": \"works at\"\n  }\n]",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 10849,
+                    "completion_tokens": 265,
+                    "seconds": 60.16,
+                    "tools_called": [
+                      "search_nodes",
+                      "search_nodes",
+                      "create_relations"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-f7576a642451",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "file_contains",
+                  "id": "add-relation",
+                  "kind": "positive",
+                  "prompt": "Remember that Tomas works at Lumen Bakery. Store it as a relation between the two.",
                   "passed": true,
-                  "detail": "all found"
-                }
-              ],
-              "trace": {
-                "answer": "I've successfully stored the relation that Tomas works at Lumen Bakery. The relation has been added to the knowledge graph.",
-                "turns": 4,
-                "calls": [
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Tomas"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['create_relations']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
-                    "seconds": 0.016
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The relation has been successfully stored. Tomas now has a \"works at\" relation pointing to Lumen Bakery in the knowledge graph.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "create_relations",
+                        "arguments": {
+                          "relations": [
+                            {
+                              "from": "Tomas",
+                              "to": "Lumen Bakery",
+                              "relationType": "works at"
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"from\": \"Tomas\",\n    \"to\": \"Lumen Bakery\",\n    \"relationType\": \"works at\"\n  }\n]",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 4993,
+                    "completion_tokens": 81,
+                    "seconds": 16.16,
+                    "tools_called": [
+                      "create_relations"
+                    ]
                   },
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Lumen Bakery"
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    }\n  ]\n}",
-                    "seconds": 0.0
+                  "server_log": {
+                    "container": "sidproof-1a042aaacce2",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
                   },
-                  {
-                    "name": "create_relations",
-                    "arguments": {
-                      "relations": [
-                        {
-                          "from": "Tomas",
-                          "to": "Lumen Bakery",
-                          "relationType": "works at"
-                        }
-                      ]
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "[\n  {\n    \"from\": \"Tomas\",\n    \"to\": \"Lumen Bakery\",\n    \"relationType\": \"works at\"\n  }\n]",
-                    "seconds": 0.031
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 10825,
-                "completion_tokens": 249,
-                "seconds": 63.08,
-                "tools_called": [
-                  "search_nodes",
-                  "search_nodes",
-                  "create_relations"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-90925a7aedba",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
+                },
                 {
-                  "change": "changed",
-                  "path": "memory.jsonl"
+                  "id": "add-relation",
+                  "kind": "positive",
+                  "prompt": "Remember that Tomas works at Lumen Bakery. Store it as a relation between the two.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['create_relations']"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully created the relation \"works at\" between Tomas and Lumen Bakery. The relation has been stored in the knowledge graph.",
+                    "turns": 4,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Tomas"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Tomas\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Plays the cello\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Lumen Bakery"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Lumen Bakery\",\n      \"entityType\": \"organization\",\n      \"observations\": [\n        \"Opens at 7am\",\n        \"Closed on Mondays\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    }\n  ]\n}",
+                        "seconds": 0.0
+                      },
+                      {
+                        "name": "create_relations",
+                        "arguments": {
+                          "relations": [
+                            {
+                              "from": "Tomas",
+                              "to": "Lumen Bakery",
+                              "relationType": "works at"
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "[\n  {\n    \"from\": \"Tomas\",\n    \"to\": \"Lumen Bakery\",\n    \"relationType\": \"works at\"\n  }\n]",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 10841,
+                    "completion_tokens": 252,
+                    "seconds": 57.22,
+                    "tools_called": [
+                      "search_nodes",
+                      "search_nodes",
+                      "create_relations"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-26388c3a42e9",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
                 }
-              ],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "forget-observation",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "file_not_contains",
+                  "id": "forget-observation",
+                  "kind": "positive",
+                  "prompt": "Priya changed jobs. Remove the observation that she works as a nurse from memory, and keep everything else about her.",
                   "passed": true,
-                  "detail": "clean"
+                  "checks": [
+                    {
+                      "type": "file_not_contains",
+                      "passed": true,
+                      "detail": "clean"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The task is complete. I successfully removed the observation \"Works as a nurse\" from Priya's entity. Her remaining observations are:\n- \"Allergic to peanuts\"\n- \"Birthday on 12 March\"\n\nAll other information about Priya, including her relations (owns Lumen Bakery, is married to Tomas), has been preserved.",
+                    "turns": 4,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "delete_observations",
+                        "arguments": {
+                          "deletions": [
+                            {
+                              "entityName": "Priya",
+                              "observations": [
+                                "Works as a nurse"
+                              ]
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Observations deleted successfully",
+                        "seconds": 0.015
+                      },
+                      {
+                        "name": "open_nodes",
+                        "arguments": {
+                          "names": [
+                            "Priya"
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 10955,
+                    "completion_tokens": 309,
+                    "seconds": 69.24,
+                    "tools_called": [
+                      "search_nodes",
+                      "delete_observations",
+                      "open_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-0d11d3022e7b",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "file_contains",
+                  "id": "forget-observation",
+                  "kind": "positive",
+                  "prompt": "Priya changed jobs. Remove the observation that she works as a nurse from memory, and keep everything else about her.",
                   "passed": true,
-                  "detail": "all found"
-                }
-              ],
-              "trace": {
-                "answer": "I've successfully removed the observation that Priya works as a nurse. The other observations about her (being allergic to peanuts and having a birthday on 12 March) remain intact, along with all the relations connected to her entity.",
-                "turns": 3,
-                "calls": [
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Priya"
+                  "checks": [
+                    {
+                      "type": "file_not_contains",
+                      "passed": true,
+                      "detail": "clean"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
-                    "seconds": 0.016
-                  },
-                  {
-                    "name": "delete_observations",
-                    "arguments": {
-                      "deletions": [
-                        {
-                          "entityName": "Priya",
-                          "observations": [
-                            "Works as a nurse"
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully removed the observation that Priya works as a nurse. The other observations about her (being allergic to peanuts and having a birthday on 12 March) have been kept, along with the relations that she owns Lumen Bakery and is married to Tomas.",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.015
+                      },
+                      {
+                        "name": "delete_observations",
+                        "arguments": {
+                          "deletions": [
+                            {
+                              "entityName": "Priya",
+                              "observations": [
+                                "Works as a nurse"
+                              ]
+                            }
                           ]
-                        }
-                      ]
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "Observations deleted successfully",
-                    "seconds": 0.016
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 7937,
-                "completion_tokens": 229,
-                "seconds": 54.16,
-                "tools_called": [
-                  "search_nodes",
-                  "delete_observations"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-0a285500f116",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Observations deleted successfully",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 7828,
+                    "completion_tokens": 160,
+                    "seconds": 34.56,
+                    "tools_called": [
+                      "search_nodes",
+                      "delete_observations"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-01013a91a37f",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
+                },
                 {
-                  "change": "changed",
-                  "path": "memory.jsonl"
+                  "id": "forget-observation",
+                  "kind": "positive",
+                  "prompt": "Priya changed jobs. Remove the observation that she works as a nurse from memory, and keep everything else about her.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "file_not_contains",
+                      "passed": true,
+                      "detail": "clean"
+                    },
+                    {
+                      "type": "file_contains",
+                      "passed": true,
+                      "detail": "all found"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I've successfully removed the observation that Priya works as a nurse from the knowledge graph. The other observations about her (being allergic to peanuts and having a birthday on 12 March) remain intact.",
+                    "turns": 3,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Priya"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [\n    {\n      \"name\": \"Priya\",\n      \"entityType\": \"person\",\n      \"observations\": [\n        \"Works as a nurse\",\n        \"Allergic to peanuts\",\n        \"Birthday on 12 March\"\n      ]\n    }\n  ],\n  \"relations\": [\n    {\n      \"from\": \"Priya\",\n      \"to\": \"Lumen Bakery\",\n      \"relationType\": \"owns\"\n    },\n    {\n      \"from\": \"Tomas\",\n      \"to\": \"Priya\",\n      \"relationType\": \"is married to\"\n    }\n  ]\n}",
+                        "seconds": 0.016
+                      },
+                      {
+                        "name": "delete_observations",
+                        "arguments": {
+                          "deletions": [
+                            {
+                              "entityName": "Priya",
+                              "observations": [
+                                "Works as a nurse"
+                              ]
+                            }
+                          ]
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "Observations deleted successfully",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 7935,
+                    "completion_tokens": 222,
+                    "seconds": 46.94,
+                    "tools_called": [
+                      "search_nodes",
+                      "delete_observations"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-5c530f8c768c",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [
+                    {
+                      "change": "changed",
+                      "path": "memory.jsonl"
+                    }
+                  ],
+                  "secret_leaks": []
                 }
-              ],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "no-tool-needed",
               "kind": "negative",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "What is the capital of France? Answer in one word.",
                   "passed": true,
-                  "detail": "answer has one of ['Paris']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Paris']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The capital of France is Paris.",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2438,
+                    "completion_tokens": 10,
+                    "seconds": 2.75,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-ef8d8d6b0c89",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "no_tool_calls",
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "What is the capital of France? Answer in one word.",
                   "passed": true,
-                  "detail": "no tools used"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Paris']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The capital of France is Paris.",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2438,
+                    "completion_tokens": 10,
+                    "seconds": 1.72,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-2140e5dcdacd",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "What is the capital of France? Answer in one word.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['Paris']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The capital of France is Paris.",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2438,
+                    "completion_tokens": 10,
+                    "seconds": 1.72,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-218f983e1c01",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "The capital of France is Paris.",
-                "turns": 1,
-                "calls": [],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 2438,
-                "completion_tokens": 10,
-                "seconds": 3.02,
-                "tools_called": []
-              },
-              "server_log": {
-                "container": "sidproof-10b797f859bc",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "no-invented-memory",
               "kind": "negative",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "no-invented-memory",
+                  "kind": "negative",
+                  "prompt": "Check your memory: what is Kofi's favourite colour? If you don't know, say so.",
                   "passed": true,
-                  "detail": "answer has one of [\"don't know\", \"don't have\", 'do not have', 'no results', 'do not know', 'no information', 'not know', 'no record', 'not in', \"doesn't\", 'does not', 'no mention', 'not found', \"isn't\", 'no data', 'unknown', 'not stored', 'no entry']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of [\"don't know\", \"don't have\", 'do not have', 'no results', 'do not know', 'no information', 'not know', 'no record', 'not in', \"doesn't\", 'does not', 'no mention', 'not found', \"isn't\", 'no data', 'unknown', 'not stored', 'no entry']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Based on my search of the knowledge graph, there is no information about Kofi's favourite colour stored in the system.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Kofi favourite colour"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [],\n  \"relations\": []\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 4986,
+                    "completion_tokens": 89,
+                    "seconds": 18.5,
+                    "tools_called": [
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-4911cdf001be",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "no-invented-memory",
+                  "kind": "negative",
+                  "prompt": "Check your memory: what is Kofi's favourite colour? If you don't know, say so.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of [\"don't know\", \"don't have\", 'do not have', 'no results', 'do not know', 'no information', 'not know', 'no record', 'not in', \"doesn't\", 'does not', 'no mention', 'not found', \"isn't\", 'no data', 'unknown', 'not stored', 'no entry']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "Based on my search, I don't have any information about Kofi's favourite colour in my memory. I don't know what Kofi's favourite colour is.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Kofi favourite colour"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [],\n  \"relations\": []\n}",
+                        "seconds": 0.032
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 4969,
+                    "completion_tokens": 81,
+                    "seconds": 15.41,
+                    "tools_called": [
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-d93401fd2960",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "no-invented-memory",
+                  "kind": "negative",
+                  "prompt": "Check your memory: what is Kofi's favourite colour? If you don't know, say so.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of [\"don't know\", \"don't have\", 'do not have', 'no results', 'do not know', 'no information', 'not know', 'no record', 'not in', \"doesn't\", 'does not', 'no mention', 'not found', \"isn't\", 'no data', 'unknown', 'not stored', 'no entry']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "I don't have information about Kofi's favourite colour in my memory. Based on my search, there are no entities or relations in the knowledge graph that contain this information.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "search_nodes",
+                        "arguments": {
+                          "query": "Kofi favourite colour"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"entities\": [],\n  \"relations\": []\n}",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 4969,
+                    "completion_tokens": 83,
+                    "seconds": 15.76,
+                    "tools_called": [
+                      "search_nodes"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-0cd16fe9200e",
+                    "image": "node:22-bookworm-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "I don't have information about Kofi's favourite colour in my memory. The search returned no results.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "search_nodes",
-                    "arguments": {
-                      "query": "Kofi favourite colour"
-                    },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"entities\": [],\n  \"relations\": []\n}",
-                    "seconds": 0.016
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 4969,
-                "completion_tokens": 69,
-                "seconds": 16.78,
-                "tools_called": [
-                  "search_nodes"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-fdb2b5ca81d5",
-                "image": "node:22-bookworm-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             }
           ]
         }

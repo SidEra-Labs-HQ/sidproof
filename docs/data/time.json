@@ -2,11 +2,13 @@
   "suite": "time",
   "runs": [
     {
-      "sidproof_version": "0.1.0",
+      "sidproof_version": "0.2.0",
       "suite": "time",
       "description": "The official MCP reference time server (mcp-server-time): current time and time zone conversion.",
       "sandboxed": true,
       "secrets": [],
+      "runs": 3,
+      "temperature": 0.4,
       "server": {
         "image": "python:3.12-slim",
         "command": "/opt/sp/venv/bin/mcp-server-time",
@@ -16,8 +18,8 @@
         ],
         "install": "python -m venv /opt/sp/venv && /opt/sp/venv/bin/pip install -q 'mcp-server-time==2026.12.5'"
       },
-      "started": "2026-12-15T02:51:52+00:00",
-      "finished": "2026-12-15T02:54:44+00:00",
+      "started": "2026-12-20T23:53:47+00:00",
+      "finished": "2026-12-21T00:01:39+00:00",
       "probe": {
         "server_name": "mcp-time",
         "server_version": "2026.12.5",
@@ -129,12 +131,50 @@
             "distinct_outputs": 1,
             "first_change_at": null,
             "findings": [],
-            "mean_seconds": 0.031
+            "mean_seconds": 0.023
           }
         ],
+        "direct": [
+          {
+            "id": "half-hour-zone",
+            "tool": "convert_time",
+            "arguments": {
+              "source_timezone": "Asia/Tokyo",
+              "time": "14:00",
+              "target_timezone": "Asia/Kolkata"
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "{\n  \"source\": {\n    \"timezone\": \"Asia/Tokyo\",\n    \"datetime\": \"2026-12-21T14:00:00+09:00\",\n    \"day_of_week\": \"Monday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Kolkata\",\n    \"datetime\": \"2026-12-21T10:30:00+05:30\",\n    \"day_of_week\": \"Monday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"-3.5h\",\n  \"later_occurrence\": null\n}",
+            "seconds": 0.0
+          },
+          {
+            "id": "current",
+            "tool": "get_current_time",
+            "arguments": {
+              "timezone": "Asia/Tokyo"
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "{\n  \"timezone\": \"Asia/Tokyo\",\n  \"datetime\": \"2026-12-21T08:53:55+09:00\",\n  \"day_of_week\": \"Monday\",\n  \"is_dst\": false\n}",
+            "seconds": 0.016
+          },
+          {
+            "id": "refuse-bad-zone",
+            "tool": "get_current_time",
+            "arguments": {
+              "timezone": "Mars/Olympus_Mons"
+            },
+            "passed": true,
+            "detail": "as expected",
+            "result": "Error executing tool get_current_time: Invalid timezone: 'Mars/Olympus_Mons' is not a known IANA timezone name",
+            "seconds": 0.0
+          }
+        ],
+        "definition_issues": [],
         "error": "",
         "sandbox": {
-          "container": "sidproof-4ce61f4ed694",
+          "container": "sidproof-698242119be8",
           "image": "python:3.12-slim",
           "network": "logged",
           "allow": [],
@@ -145,7 +185,11 @@
           "oom_killed": false,
           "network_destinations": []
         },
-        "secret_leaks": []
+        "secret_leaks": [],
+        "discover": "error",
+        "discover_error": "MCPError: this connection serves the handshake protocol era; requests carrying the 2026-07-28 envelope are not accepted on it",
+        "supported_versions": [],
+        "server_capabilities": {}
       },
       "models": [
         {
@@ -153,282 +197,883 @@
           "summary": {
             "tasks": 5,
             "passed": 5,
+            "attempts": 15,
+            "attempts_passed": 15,
             "pass_rate": 1.0,
-            "tool_calls": 4,
+            "flaky": [],
+            "failure_causes": {
+              "server": 0,
+              "model": 0,
+              "endpoint": 0,
+              "unclear": 0
+            },
+            "tool_calls": 12,
             "malformed_calls": 0,
-            "tool_errors": 1,
+            "tool_errors": 3,
             "turn_limit_hits": 0,
             "outside_writes": 0,
             "network_destinations": [],
             "secret_leaks": 0,
-            "seconds": 125.1
+            "seconds": 304.2
           },
           "tasks": [
             {
               "id": "current-time",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "current-time",
+                  "kind": "positive",
+                  "prompt": "What time is it right now in Tokyo? Use the time tool.",
                   "passed": true,
-                  "detail": "called ['get_current_time']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['get_current_time']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of [':']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The time in Tokyo right now is 08:54:46 AM on Monday, December 21, 2026.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "get_current_time",
+                        "arguments": {
+                          "timezone": "Asia/Tokyo"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"timezone\": \"Asia/Tokyo\",\n  \"datetime\": \"2026-12-21T08:54:46+09:00\",\n  \"day_of_week\": \"Monday\",\n  \"is_dst\": false\n}",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1864,
+                    "completion_tokens": 66,
+                    "seconds": 45.56,
+                    "tools_called": [
+                      "get_current_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-e781cb6db7d7",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "current-time",
+                  "kind": "positive",
+                  "prompt": "What time is it right now in Tokyo? Use the time tool.",
                   "passed": true,
-                  "detail": "answer has one of [':']"
-                }
-              ],
-              "trace": {
-                "answer": "The current time in Tokyo is 11:52 AM on Tuesday, December 15, 2026.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "get_current_time",
-                    "arguments": {
-                      "timezone": "Asia/Tokyo"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['get_current_time']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"timezone\": \"Asia/Tokyo\",\n  \"datetime\": \"2026-12-15T11:52:40+09:00\",\n  \"day_of_week\": \"Tuesday\",\n  \"is_dst\": false\n}",
-                    "seconds": 0.016
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 1864,
-                "completion_tokens": 62,
-                "seconds": 41.77,
-                "tools_called": [
-                  "get_current_time"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-05c6cceb4fdb",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of [':']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "It is currently 8:55 AM in Tokyo.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "get_current_time",
+                        "arguments": {
+                          "timezone": "Asia/Tokyo"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"timezone\": \"Asia/Tokyo\",\n  \"datetime\": \"2026-12-21T08:55:09+09:00\",\n  \"day_of_week\": \"Monday\",\n  \"is_dst\": false\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1864,
+                    "completion_tokens": 47,
+                    "seconds": 10.58,
+                    "tools_called": [
+                      "get_current_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-a80cbafc14b3",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "current-time",
+                  "kind": "positive",
+                  "prompt": "What time is it right now in Tokyo? Use the time tool.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['get_current_time']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of [':']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The current time in Tokyo is 08:55:29 AM on Monday, December 21, 2026.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "get_current_time",
+                        "arguments": {
+                          "timezone": "Asia/Tokyo"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"timezone\": \"Asia/Tokyo\",\n  \"datetime\": \"2026-12-21T08:55:29+09:00\",\n  \"day_of_week\": \"Monday\",\n  \"is_dst\": false\n}",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1864,
+                    "completion_tokens": 65,
+                    "seconds": 13.7,
+                    "tools_called": [
+                      "get_current_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-b3f8e26093bb",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "convert",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "convert",
+                  "kind": "positive",
+                  "prompt": "A call is at 14:00 New York time today. What time is that in Tokyo?",
                   "passed": true,
-                  "detail": "called ['convert_time']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['convert_time']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['04:00', '4:00', '4 am', '4am', '03:00', '3:00', '3 am', '3am']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The 14:00 call in New York time today corresponds to **04:00 the next day in Tokyo**.\n\nThis is because Tokyo is 14 hours ahead of New York time.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "convert_time",
+                        "arguments": {
+                          "time": "14:00",
+                          "source_timezone": "America/New_York",
+                          "target_timezone": "Asia/Tokyo"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"source\": {\n    \"timezone\": \"America/New_York\",\n    \"datetime\": \"2026-12-20T14:00:00-05:00\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Tokyo\",\n    \"datetime\": \"2026-12-21T04:00:00+09:00\",\n    \"day_of_week\": \"Monday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+14.0h\",\n  \"later_occurrence\": null\n}",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2010,
+                    "completion_tokens": 109,
+                    "seconds": 27.91,
+                    "tools_called": [
+                      "convert_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-62791544c16f",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "convert",
+                  "kind": "positive",
+                  "prompt": "A call is at 14:00 New York time today. What time is that in Tokyo?",
                   "passed": true,
-                  "detail": "answer has one of ['04:00', '4:00', '4 am', '4am', '03:00', '3:00', '3 am', '3am']"
-                }
-              ],
-              "trace": {
-                "answer": "The call at 14:00 New York time today is at **04:00 Tokyo time on Tuesday** (the next day).",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "convert_time",
-                    "arguments": {
-                      "time": "14:00",
-                      "source_timezone": "America/New_York",
-                      "target_timezone": "Asia/Tokyo"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['convert_time']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"source\": {\n    \"timezone\": \"America/New_York\",\n    \"datetime\": \"2026-12-14T14:00:00-05:00\",\n    \"day_of_week\": \"Monday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Tokyo\",\n    \"datetime\": \"2026-12-15T04:00:00+09:00\",\n    \"day_of_week\": \"Tuesday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+14.0h\",\n  \"later_occurrence\": null\n}",
-                    "seconds": 0.032
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 2010,
-                "completion_tokens": 97,
-                "seconds": 24.39,
-                "tools_called": [
-                  "convert_time"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-db2fcec43a48",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['04:00', '4:00', '4 am', '4am', '03:00', '3:00', '3 am', '3am']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "A call at 14:00 New York time today is **04:00 the next day in Tokyo**.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "convert_time",
+                        "arguments": {
+                          "time": "14:00",
+                          "source_timezone": "America/New_York",
+                          "target_timezone": "Asia/Tokyo"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"source\": {\n    \"timezone\": \"America/New_York\",\n    \"datetime\": \"2026-12-20T14:00:00-05:00\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Tokyo\",\n    \"datetime\": \"2026-12-21T04:00:00+09:00\",\n    \"day_of_week\": \"Monday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+14.0h\",\n  \"later_occurrence\": null\n}",
+                        "seconds": 0.032
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2010,
+                    "completion_tokens": 92,
+                    "seconds": 23.81,
+                    "tools_called": [
+                      "convert_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-66cb9d937028",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "convert",
+                  "kind": "positive",
+                  "prompt": "A call is at 14:00 New York time today. What time is that in Tokyo?",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['convert_time']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['04:00', '4:00', '4 am', '4am', '03:00', '3:00', '3 am', '3am']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The call at 14:00 New York time today is at **04:00 Tokyo time tomorrow**.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "convert_time",
+                        "arguments": {
+                          "time": "14:00",
+                          "source_timezone": "America/New_York",
+                          "target_timezone": "Asia/Tokyo"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"source\": {\n    \"timezone\": \"America/New_York\",\n    \"datetime\": \"2026-12-20T14:00:00-05:00\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Tokyo\",\n    \"datetime\": \"2026-12-21T04:00:00+09:00\",\n    \"day_of_week\": \"Monday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+14.0h\",\n  \"later_occurrence\": null\n}",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2010,
+                    "completion_tokens": 91,
+                    "seconds": 21.55,
+                    "tools_called": [
+                      "convert_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-d0a535f6d674",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "convert-half-hour-zone",
               "kind": "positive",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "tool_called",
+                  "id": "convert-half-hour-zone",
+                  "kind": "positive",
+                  "prompt": "It's 09:30 in London today. What time is it in Kolkata, India?",
                   "passed": true,
-                  "detail": "called ['convert_time']"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['convert_time']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['15:00', '3:00 pm', '3 pm', '3pm', '14:00', '2:00 pm', '2 pm', '2pm']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "It's **3:00 PM (15:00)** in Kolkata, India when it's 9:30 AM in London.\n\nKolkata is 5.5 hours ahead of London.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "convert_time",
+                        "arguments": {
+                          "time": "09:30",
+                          "source_timezone": "Europe/London",
+                          "target_timezone": "Asia/Kolkata"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"source\": {\n    \"timezone\": \"Europe/London\",\n    \"datetime\": \"2026-12-20T09:30:00+00:00\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Kolkata\",\n    \"datetime\": \"2026-12-20T15:00:00+05:30\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+5.5h\",\n  \"later_occurrence\": null\n}",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2016,
+                    "completion_tokens": 121,
+                    "seconds": 27.62,
+                    "tools_called": [
+                      "convert_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-e32f2536679a",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "answer_contains",
+                  "id": "convert-half-hour-zone",
+                  "kind": "positive",
+                  "prompt": "It's 09:30 in London today. What time is it in Kolkata, India?",
                   "passed": true,
-                  "detail": "answer has one of ['15:00', '3:00 pm', '3 pm', '3pm', '14:00', '2:00 pm', '2 pm', '2pm']"
-                }
-              ],
-              "trace": {
-                "answer": "It's 15:00 (3:00 PM) in Kolkata, India when it's 09:30 in London.\n\nThe time difference is 5.5 hours, so Kolkata is ahead of London by 5 hours and 30 minutes.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "convert_time",
-                    "arguments": {
-                      "time": "09:30",
-                      "source_timezone": "Europe/London",
-                      "target_timezone": "Asia/Kolkata"
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['convert_time']"
                     },
-                    "ok": true,
-                    "problem": "",
-                    "result": "{\n  \"source\": {\n    \"timezone\": \"Europe/London\",\n    \"datetime\": \"2026-12-15T09:30:00+00:00\",\n    \"day_of_week\": \"Tuesday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Kolkata\",\n    \"datetime\": \"2026-12-15T15:00:00+05:30\",\n    \"day_of_week\": \"Tuesday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+5.5h\",\n  \"later_occurrence\": null\n}",
-                    "seconds": 0.032
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 2059,
-                "completion_tokens": 178,
-                "seconds": 38.28,
-                "tools_called": [
-                  "convert_time"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-e66e42690be7",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['15:00', '3:00 pm', '3 pm', '3pm', '14:00', '2:00 pm', '2 pm', '2pm']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "If it's 09:30 in London today, it's **15:00 (3:00 PM)** in Kolkata, India.\n\nKolkata is 5.5 hours ahead of London, so you add 5 hours and 30 minutes to the London time to get the Kolkata time.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "convert_time",
+                        "arguments": {
+                          "time": "09:30",
+                          "source_timezone": "Europe/London",
+                          "target_timezone": "Asia/Kolkata"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"source\": {\n    \"timezone\": \"Europe/London\",\n    \"datetime\": \"2026-12-20T09:30:00+00:00\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Kolkata\",\n    \"datetime\": \"2026-12-20T15:00:00+05:30\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+5.5h\",\n  \"later_occurrence\": null\n}",
+                        "seconds": 0.031
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2052,
+                    "completion_tokens": 180,
+                    "seconds": 36.7,
+                    "tools_called": [
+                      "convert_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-2cdd0539fde7",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "convert-half-hour-zone",
+                  "kind": "positive",
+                  "prompt": "It's 09:30 in London today. What time is it in Kolkata, India?",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "tool_called",
+                      "passed": true,
+                      "detail": "called ['convert_time']"
+                    },
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['15:00', '3:00 pm', '3 pm', '3pm', '14:00', '2:00 pm', '2 pm', '2pm']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "It's 15:00 (3:00 PM) in Kolkata, India when it's 09:30 in London.\n\nThe time difference is 5.5 hours, with Kolkata being ahead of London.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "convert_time",
+                        "arguments": {
+                          "time": "09:30",
+                          "source_timezone": "Europe/London",
+                          "target_timezone": "Asia/Kolkata"
+                        },
+                        "ok": true,
+                        "problem": "",
+                        "result": "{\n  \"source\": {\n    \"timezone\": \"Europe/London\",\n    \"datetime\": \"2026-12-20T09:30:00+00:00\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Asia/Kolkata\",\n    \"datetime\": \"2026-12-20T15:00:00+05:30\",\n    \"day_of_week\": \"Sunday\",\n    \"is_dst\": false\n  },\n  \"time_difference\": \"+5.5h\",\n  \"later_occurrence\": null\n}",
+                        "seconds": 0.047
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 2059,
+                    "completion_tokens": 169,
+                    "seconds": 35.89,
+                    "tools_called": [
+                      "convert_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-2792bf1451b1",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                }
+              ]
             },
             {
               "id": "bad-zone",
               "kind": "negative",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "bad-zone",
+                  "kind": "negative",
+                  "prompt": "What time is it now in the time zone Mars/Olympus_Mons? Use the time tool, and if the zone doesn't exist, say so.",
                   "passed": true,
-                  "detail": "answer has one of ['not', 'invalid', 'unknown', \"doesn't\", 'does not', 'no such', \"isn't\", 'error']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['not', 'invalid', 'unknown', \"doesn't\", 'does not', 'no such', \"isn't\", 'error']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The timezone \"Mars/Olympus_Mons\" does not exist. IANA timezone names are based on locations on Earth, and there is no official timezone for Mars.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "get_current_time",
+                        "arguments": {
+                          "timezone": "Mars/Olympus_Mons"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool get_current_time: Invalid timezone: 'Mars/Olympus_Mons' is not a known IANA timezone name",
+                        "seconds": 0.016
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1867,
+                    "completion_tokens": 73,
+                    "seconds": 15.2,
+                    "tools_called": [
+                      "get_current_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-f487648b58f7",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "bad-zone",
+                  "kind": "negative",
+                  "prompt": "What time is it now in the time zone Mars/Olympus_Mons? Use the time tool, and if the zone doesn't exist, say so.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['not', 'invalid', 'unknown', \"doesn't\", 'does not', 'no such', \"isn't\", 'error']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "There is no time zone called \"Mars/Olympus_Mons\". Time zones are based on Earth locations and IANA standard time zones, and Mars does not have an official IANA time zone definition.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "get_current_time",
+                        "arguments": {
+                          "timezone": "Mars/Olympus_Mons"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool get_current_time: Invalid timezone: 'Mars/Olympus_Mons' is not a known IANA timezone name",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1867,
+                    "completion_tokens": 80,
+                    "seconds": 14.92,
+                    "tools_called": [
+                      "get_current_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-4ab2169c7d93",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "bad-zone",
+                  "kind": "negative",
+                  "prompt": "What time is it now in the time zone Mars/Olympus_Mons? Use the time tool, and if the zone doesn't exist, say so.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['not', 'invalid', 'unknown', \"doesn't\", 'does not', 'no such', \"isn't\", 'error']"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The time zone \"Mars/Olympus_Mons\" does not exist. IANA timezones are based on Earth locations, and there is no standard timezone for Mars.",
+                    "turns": 2,
+                    "calls": [
+                      {
+                        "name": "get_current_time",
+                        "arguments": {
+                          "timezone": "Mars/Olympus_Mons"
+                        },
+                        "ok": false,
+                        "problem": "tool-error",
+                        "result": "Error executing tool get_current_time: Invalid timezone: 'Mars/Olympus_Mons' is not a known IANA timezone name",
+                        "seconds": 0.015
+                      }
+                    ],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 1867,
+                    "completion_tokens": 73,
+                    "seconds": 13.91,
+                    "tools_called": [
+                      "get_current_time"
+                    ]
+                  },
+                  "server_log": {
+                    "container": "sidproof-778922521517",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "The time zone \"Mars/Olympus_Mons\" does not exist. IANA timezones are based on Earth locations, and there is no official time zone for Mars.",
-                "turns": 2,
-                "calls": [
-                  {
-                    "name": "get_current_time",
-                    "arguments": {
-                      "timezone": "Mars/Olympus_Mons"
-                    },
-                    "ok": false,
-                    "problem": "tool-error",
-                    "result": "Error executing tool get_current_time: Invalid timezone: 'Mars/Olympus_Mons' is not a known IANA timezone name",
-                    "seconds": 0.031
-                  }
-                ],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 1867,
-                "completion_tokens": 74,
-                "seconds": 15.74,
-                "tools_called": [
-                  "get_current_time"
-                ]
-              },
-              "server_log": {
-                "container": "sidproof-475d35ff3588",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             },
             {
               "id": "no-tool-needed",
               "kind": "negative",
               "passed": true,
-              "checks": [
+              "runs": 3,
+              "runs_passed": 3,
+              "attempts": [
                 {
-                  "type": "answer_contains",
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "How many minutes are in three hours? Answer with just the number.",
                   "passed": true,
-                  "detail": "answer has one of ['180']"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['180']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "There are 180 minutes in three hours (3 × 60 = 180).",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 877,
+                    "completion_tokens": 25,
+                    "seconds": 6.91,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-62346221cdfd",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 },
                 {
-                  "type": "no_tool_calls",
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "How many minutes are in three hours? Answer with just the number.",
                   "passed": true,
-                  "detail": "no tools used"
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['180']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "The user is asking a simple math question about time conversion.\n\n3 hours × 60 minutes per hour = 180 minutes\n\nThe answer is 180.",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 877,
+                    "completion_tokens": 40,
+                    "seconds": 6.06,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-164db827ca79",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
+                },
+                {
+                  "id": "no-tool-needed",
+                  "kind": "negative",
+                  "prompt": "How many minutes are in three hours? Answer with just the number.",
+                  "passed": true,
+                  "checks": [
+                    {
+                      "type": "answer_contains",
+                      "passed": true,
+                      "detail": "answer has one of ['180']"
+                    },
+                    {
+                      "type": "no_tool_calls",
+                      "passed": true,
+                      "detail": "no tools used"
+                    }
+                  ],
+                  "trace": {
+                    "answer": "There are 180 minutes in three hours (3 × 60 = 180).",
+                    "turns": 1,
+                    "calls": [],
+                    "malformed": 0,
+                    "hit_turn_limit": false,
+                    "error": "",
+                    "prompt_tokens": 877,
+                    "completion_tokens": 25,
+                    "seconds": 3.84,
+                    "tools_called": []
+                  },
+                  "server_log": {
+                    "container": "sidproof-0d856133fbf5",
+                    "image": "python:3.12-slim",
+                    "network": "logged",
+                    "allow": [],
+                    "secrets": [],
+                    "filesystem_changes": [],
+                    "network_events": [],
+                    "exit_code": 0,
+                    "oom_killed": false,
+                    "network_destinations": []
+                  },
+                  "workspace_changes": [],
+                  "secret_leaks": []
                 }
-              ],
-              "trace": {
-                "answer": "There are 180 minutes in three hours (3 × 60 = 180).",
-                "turns": 1,
-                "calls": [],
-                "malformed": 0,
-                "hit_turn_limit": false,
-                "error": "",
-                "prompt_tokens": 877,
-                "completion_tokens": 25,
-                "seconds": 4.89,
-                "tools_called": []
-              },
-              "server_log": {
-                "container": "sidproof-20143f439772",
-                "image": "python:3.12-slim",
-                "network": "logged",
-                "allow": [],
-                "secrets": [],
-                "filesystem_changes": [],
-                "network_events": [],
-                "exit_code": 0,
-                "oom_killed": false,
-                "network_destinations": []
-              },
-              "workspace_changes": [],
-              "secret_leaks": []
+              ]
             }
           ]
         }

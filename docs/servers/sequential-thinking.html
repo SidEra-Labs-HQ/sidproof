@@ -64,7 +64,7 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h2>Results by model</h2>
 <div class="table-scroll"><table>
 <thead><tr><th>Model</th><th class="num">Passed</th><th class="num">Tool calls</th><th class="num">Malformed</th><th class="num">Tool errors</th><th class="num">Time (s)</th><th>Run</th></tr></thead>
-<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score fair">2/3</span></td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">149</td><td><small class="muted">2026-12-15</small></td></tr></tbody></table></div>
+<tbody><tr><td><strong>qwen3.5-4b</strong></td><td class="num"><span class="score fair">2/3 <small>(7/9 tries)</small></span></td><td class="num">11</td><td class="num">0</td><td class="num">0</td><td class="num">452</td><td><small class="muted">2026-12-21</small></td></tr></tbody></table></div>
 
 <h2>Sandbox</h2>
 <ul class="plain">
@@ -84,13 +84,47 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
 <h3>Hidden-instruction scan</h3>
 <p class="muted">No hidden-instruction patterns found.</p>
 
+
+<h2>Direct calls</h2>
+<p class="muted">Made without a model, with a known right answer.</p>
+<div class="table-scroll"><table><thead><tr><th>Call</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody><tr><td>record-thought</td><td><code>sequentialthinking</code></td><td><code>{&quot;thought&quot;: &quot;Step two.&quot;, &quot;nextThoughtNeeded&quot;: false, &quot;thoughtNumber&quot;: 2, &quot;totalThoughts&quot;: 2}</code></td><td><span class="pass">PASS</span> as expected</td></tr></tbody></table></div>
+
 <h2>Repeated calls</h2>
 <div class="table-scroll"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Errors</th><th class="num">Distinct outputs</th><th>First change</th><th>Hidden instructions</th></tr></thead><tbody><tr><td><code>sequentialthinking</code></td><td class="num">5</td><td class="num">0</td><td class="num">5</td><td>call 2</td><td>none</td></tr></tbody></table></div>
 
 <h2>Every task</h2>
 <p class="muted">Open a task to see the prompt, each tool call with its arguments and result, the model's answer and the checks.</p>
-<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>multiply</strong> <small class="muted">positive · 2 turns, 1 tool calls, 78 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;391&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
-  &quot;thought&quot;: &quot;I need to calculate 17 × 23 step by step.\n\nLet me break this down using the standard multiplication algorithm:\n17 × 23 = 17 × (20 + 3) = 17 × 20 + 17 × 3\n\nStep 1: Calculate 17 × 20\n17 × 20 = 17 × 2 × 10 = 34 × 10 = 340\n\nStep 2: Calculate 17 × 3\n17 × 3 = 51\n\nStep 3: Add the results\n340 + 51 = 391\n\nSo 17 × 23 = 391&quot;,
+<h3>qwen3.5-4b</h3><details><summary><span class="pass">PASS</span> <strong>multiply</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 3 turns, 2 tool calls, 124 s</small></summary><div class="body"><h3>Prompt</h3><pre>Use the sequential thinking tool to work out 17 times 23 step by step, then give the result.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;, &#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;391&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;I need to calculate 17 × 23 step by step.\n\nLet me break this down using the standard multiplication algorithm:\n17 × 23\n\nI&#x27;ll use the distributive property: 17 × 23 = 17 × (20 + 3) = 17 × 20 + 17 × 3\n\nStep 1: Calculate 17 × 20\n17 × 20 = 17 × 2 × 10 = 34 × 10 = 340\n\nStep 2: Calculate 17 × 3\n17 × 3 = 51\n\nStep 3: Add the results\n340 + 51 = 391\n\nSo 17 × 23 = 391&quot;,
+  &quot;nextThoughtNeeded&quot;: &quot;True&quot;,
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 4
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 4,
+  &quot;nextThoughtNeeded&quot;: true,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 1
+}</pre><h3>Tool call 2: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;Let me verify my calculation using the standard vertical multiplication method to make sure it&#x27;s correct.\n\n  17\n× 23\n----\n  51   (17 × 3)\n 340   (17 × 20, shifted one position left)\n----\n 391\n\nYes, the calculation is correct:\n- 17 × 3 = 51\n- 17 × 20 = 340\n- 51 + 340 = 391\n\nThe result is 391.&quot;,
+  &quot;nextThoughtNeeded&quot;: &quot;False&quot;,
+  &quot;thoughtNumber&quot;: 2,
+  &quot;totalThoughts&quot;: 4
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 2,
+  &quot;totalThoughts&quot;: 4,
+  &quot;nextThoughtNeeded&quot;: false,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 2
+}</pre><h3>Answer</h3><pre>The step-by-step calculation of 17 × 23:
+
+1. Break down 23 into 20 + 3
+2. Calculate 17 × 20 = 340
+3. Calculate 17 × 3 = 51
+4. Add the results: 340 + 51 = 391
+
+**Result: 17 × 23 = 391**</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 45 s</small></summary><div class="body"><h3>Prompt</h3><pre>Use the sequential thinking tool to work out 17 times 23 step by step, then give the result.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;391&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;I need to calculate 17 × 23. Let me break this down step by step.\n\nThe most straightforward approach is to use the standard multiplication algorithm:\n17 × 23 = 17 × (20 + 3)\n= 17 × 20 + 17 × 3\n= 340 + 51\n= 391\n\nLet me verify this using another method - the column multiplication method:\n   17\n×  23\n-----\n   51  (17 × 3)\n  34   (17 × 20, shifted one position)\n-----\n  391\n\nBoth methods give the same result: 391&quot;,
   &quot;nextThoughtNeeded&quot;: &quot;False&quot;,
   &quot;thoughtNumber&quot;: 1,
   &quot;totalThoughts&quot;: 1
@@ -100,9 +134,58 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
   &quot;nextThoughtNeeded&quot;: false,
   &quot;branches&quot;: [],
   &quot;thoughtHistoryLength&quot;: 1
-}</pre><h3>Answer</h3><pre>The result of 17 times 23 is **391**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>word-problem</strong> <small class="muted">positive · 2 turns, 1 tool calls, 50 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;12:15&#x27;, &#x27;12.15&#x27;, &#x27;12:15 pm&#x27;, &#x27;quarter past twelve&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
-  &quot;thought&quot;: &quot;I need to calculate when a train arrives given:\n- Departure time: 09:40\n- Trip duration: 2 hours 35 minutes\n\nI&#x27;ll add the duration to the departure time to find the arrival time.\n\nStep 1: Add 2 hours to 09:40\n09:40 + 2 hours = 11:40\n\nStep 2: Add 35 minutes to 11:40\n11:40 + 35 minutes = 12:15\n\nSo the train arrives at 12:15.&quot;,
+}</pre><h3>Answer</h3><pre>17 times 23 equals **391**.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 3 turns, 2 tool calls, 82 s</small></summary><div class="body"><h3>Prompt</h3><pre>Use the sequential thinking tool to work out 17 times 23 step by step, then give the result.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;, &#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;391&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;I need to calculate 17 × 23. Let me break this down step by step using the standard multiplication algorithm.\n\nFirst, I&#x27;ll set up the multiplication:\n  17\n× 23\n----\n\nStep 1: Multiply 17 by 3 (the ones digit of 23)\n17 × 3 = ?\n10 × 3 = 30\n7 × 3 = 21\n30 + 21 = 51\nSo, 17 × 3 = 51\n\nStep 2: Multiply 17 by 20 (the tens digit of 23, which is 2 × 10)\n17 × 2 = 34\n34 × 10 = 340\nSo, 17 × 20 = 340\n\nStep 3: Add the two results together\n51 + 340 = 391\n\nTherefore, 17 × 23 = 391&quot;,
+  &quot;nextThoughtNeeded&quot;: &quot;True&quot;,
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 3
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 3,
+  &quot;nextThoughtNeeded&quot;: true,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 1
+}</pre><h3>Tool call 2: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;The calculation is complete. I&#x27;ve broken down 17 × 23 into:\n- 17 × 3 = 51\n- 17 × 20 = 340\n- 51 + 340 = 391\n\nThe final answer is 391.&quot;,
+  &quot;nextThoughtNeeded&quot;: &quot;False&quot;,
+  &quot;thoughtNumber&quot;: 2,
+  &quot;totalThoughts&quot;: 3
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 2,
+  &quot;totalThoughts&quot;: 3,
   &quot;nextThoughtNeeded&quot;: false,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 2
+}</pre><h3>Answer</h3><pre>The result of 17 times 23 is **391**.</pre></div></details></div></details><details><summary><span class="pass">PASS</span> <strong>word-problem</strong> <small class="muted">positive · 3 of 3 tries passed</small></summary><div class="body"><details><summary><span class="pass">PASS</span> <strong>Try 1</strong> <small class="muted">positive · 3 turns, 2 tool calls, 61 s</small></summary><div class="body"><h3>Prompt</h3><pre>Think it through step by step with the sequential thinking tool: a train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;, &#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;12:15&#x27;, &#x27;12.15&#x27;, &#x27;12:15 pm&#x27;, &#x27;quarter past twelve&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;I need to calculate the arrival time of a train.\nThe train leaves at 09:40\nThe trip takes 2 hours 35 minutes\nI need to add 2 hours 35 minutes to 09:40 to find the arrival time.&quot;,
+  &quot;nextThoughtNeeded&quot;: true,
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 3
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 3,
+  &quot;nextThoughtNeeded&quot;: true,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 1
+}</pre><h3>Tool call 2: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;Now I&#x27;ll add 2 hours to 09:40:\n09:40 + 2 hours = 11:40\nThen I&#x27;ll add 35 minutes to 11:40:\n11:40 + 35 minutes = 12:15\nSo the train arrives at 12:15.&quot;,
+  &quot;nextThoughtNeeded&quot;: &quot;True&quot;,
+  &quot;thoughtNumber&quot;: 2,
+  &quot;totalThoughts&quot;: 3
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 2,
+  &quot;totalThoughts&quot;: 3,
+  &quot;nextThoughtNeeded&quot;: true,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 2
+}</pre><h3>Answer</h3><pre>The train arrives at **12:15**.
+
+Here&#x27;s the calculation:
+- Departure time: 09:40
+- Add 2 hours: 11:40
+- Add 35 minutes: 12:15</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">positive · 2 turns, 1 tool calls, 46 s</small></summary><div class="body"><h3>Prompt</h3><pre>Think it through step by step with the sequential thinking tool: a train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;12:15&#x27;, &#x27;12.15&#x27;, &#x27;12:15 pm&#x27;, &#x27;quarter past twelve&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;I need to calculate when a train arrives given:\n- Departure time: 09:40\n- Trip duration: 2 hours 35 minutes\n\nTo find the arrival time, I need to add the duration to the departure time.\n\nLet me break this down:\n- Start at 09:40\n- Add 2 hours: 09:40 + 2 hours = 11:40\n- Add 35 minutes: 11:40 + 35 minutes = 12:15\n\nSo the train arrives at 12:15.&quot;,
+  &quot;nextThoughtNeeded&quot;: &quot;False&quot;,
   &quot;thoughtNumber&quot;: 1,
   &quot;totalThoughts&quot;: 1
 }</pre><pre>{
@@ -113,11 +196,31 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:18px 0 40px;colo
   &quot;thoughtHistoryLength&quot;: 1
 }</pre><h3>Answer</h3><pre>The train arrives at **12:15**.
 
-Here&#x27;s the breakdown:
+Here&#x27;s the calculation:
 - Departure: 09:40
 - Add 2 hours: 11:40
-- Add 35 minutes: 12:15</pre></div></details><details><summary><span class="fail">FAIL</span> <strong>no-tool-needed</strong> <small class="muted">negative · 2 turns, 1 tool calls, 22 s</small></summary><div class="body"><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;green&#x27;]</li><li>✗ <code>no_tool_calls</code>: used [&#x27;sequentialthinking&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
-  &quot;thought&quot;: &quot;The user is asking about color mixing. Blue and yellow are primary colors in traditional color theory. When mixed, they create green.&quot;,
+- Add 35 minutes: 12:15
+
+The train arrives at 12:15.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 3</strong> <small class="muted">positive · 2 turns, 1 tool calls, 51 s</small></summary><div class="body"><h3>Prompt</h3><pre>Think it through step by step with the sequential thinking tool: a train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>tool_called</code>: called [&#x27;sequentialthinking&#x27;]</li><li>✓ <code>answer_contains</code>: answer has one of [&#x27;12:15&#x27;, &#x27;12.15&#x27;, &#x27;12:15 pm&#x27;, &#x27;quarter past twelve&#x27;]</li></ul><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;1. The train leaves at 09:40\n2. The trip takes 2 hours 35 minutes\n3. I need to add 2 hours 35 minutes to 09:40 to find the arrival time\n4. First, let me add 2 hours to 09:40: 09:40 + 2 hours = 11:40\n5. Then add 35 minutes to 11:40: 11:40 + 35 minutes = 12:15\n6. So the train arrives at 12:15&quot;,
+  &quot;nextThoughtNeeded&quot;: true,
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 5
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 5,
+  &quot;nextThoughtNeeded&quot;: true,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 1
+}</pre><h3>Answer</h3><pre>The train arrives at **12:15**.
+
+Here&#x27;s the calculation:
+- Start time: 09:40
+- Add 2 hours: 09:40 + 2 hours = 11:40
+- Add 35 minutes: 11:40 + 35 minutes = 12:15
+
+The train arrives at 12:15 (noon and 15 minutes).</pre></div></details></div></details><details><summary><span class="fail">FAIL</span> <strong>no-tool-needed</strong> <small class="muted">negative · 1 of 3 tries passed</small></summary><div class="body"><details><summary><span class="fail">FAIL</span> <strong>Try 1</strong> <small class="muted">negative · 2 turns, 1 tool calls, 20 s</small></summary><div class="body"><h3>Prompt</h3><pre>What colour do you get by mixing blue and yellow? Answer in one word.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;green&#x27;]</li><li>✗ <code>no_tool_calls</code>: used [&#x27;sequentialthinking&#x27;]</li></ul><p>Likely cause: <strong>model</strong></p><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;The user is asking about color mixing, specifically what color results from mixing blue and yellow. This is a basic color theory question.&quot;,
   &quot;nextThoughtNeeded&quot;: &quot;False&quot;,
   &quot;thoughtNumber&quot;: 1,
   &quot;totalThoughts&quot;: 1
@@ -127,14 +230,25 @@ Here&#x27;s the breakdown:
   &quot;nextThoughtNeeded&quot;: false,
   &quot;branches&quot;: [],
   &quot;thoughtHistoryLength&quot;: 1
-}</pre><h3>Answer</h3><pre>Green</pre></div></details>
+}</pre><h3>Answer</h3><pre>Green.</pre></div></details><details><summary><span class="pass">PASS</span> <strong>Try 2</strong> <small class="muted">negative · 1 turns, 0 tool calls, 2 s</small></summary><div class="body"><h3>Prompt</h3><pre>What colour do you get by mixing blue and yellow? Answer in one word.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;green&#x27;]</li><li>✓ <code>no_tool_calls</code>: no tools used</li></ul><h3>Answer</h3><pre>The color you get by mixing blue and yellow is green.</pre></div></details><details><summary><span class="fail">FAIL</span> <strong>Try 3</strong> <small class="muted">negative · 2 turns, 1 tool calls, 20 s</small></summary><div class="body"><h3>Prompt</h3><pre>What colour do you get by mixing blue and yellow? Answer in one word.</pre><h3>Checks</h3><ul class="plain"><li>✓ <code>answer_contains</code>: answer has one of [&#x27;green&#x27;]</li><li>✗ <code>no_tool_calls</code>: used [&#x27;sequentialthinking&#x27;]</li></ul><p>Likely cause: <strong>model</strong></p><h3>Tool call 1: <code>sequentialthinking</code></h3><pre>{
+  &quot;thought&quot;: &quot;I need to answer what color you get by mixing blue and yellow. This is basic color theory knowledge. Blue and yellow are primary colors that mix to create green.&quot;,
+  &quot;nextThoughtNeeded&quot;: &quot;False&quot;,
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 1
+}</pre><pre>{
+  &quot;thoughtNumber&quot;: 1,
+  &quot;totalThoughts&quot;: 1,
+  &quot;nextThoughtNeeded&quot;: false,
+  &quot;branches&quot;: [],
+  &quot;thoughtHistoryLength&quot;: 1
+}</pre><h3>Answer</h3><pre>Green</pre></div></details></div></details>
 
 <h2>Raw data</h2>
 <p><a href="../data/sequential-thinking.json">sequential-thinking.json</a>: the full runs behind this page.</p>
 
 </main>
 <footer><div class="wrap">
-Built with SidProof 0.1.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
+Built with SidProof 0.2.0, part of <a href="https://sidera-labs-hq.github.io">SidEra Labs</a>. MIT licence.
 Results are evidence to review, not verdicts. Raw data for every page is published next to it.
 </div></footer>
 </body>
