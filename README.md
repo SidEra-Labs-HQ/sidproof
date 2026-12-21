@@ -19,6 +19,7 @@ There are tens of thousands of MCP servers. Registries mostly score the reposito
 - **Context cost:** how many tokens the tool definitions take, using the model's own tokenizer when available.
 - **Hidden instructions:** a scan of tool descriptions and schemas for text aimed at the model ("do not tell the user", `<IMPORTANT>` blocks, secret-file paths, invisible Unicode).
 - **Repeat-call drift:** calls a tool many times with the same input and reports the first call where the output changes, and any hidden instructions that appear in later results. This catches servers that behave for the first few calls and then change.
+- **Protocol version:** whether the server answers `server/discover`, the newer way for a client to learn its protocol versions and capabilities before a session. Older servers that only use `initialize` are reported, not failed.
 - **Model behaviour:** malformed tool calls (broken JSON, made-up tool names, calls written as text), tool errors and turn-limit hits per model.
 
 ## Quick start
@@ -59,6 +60,28 @@ Results go to `results/` as JSON (full traces) and Markdown (readable report).
 With more than one run, the model's temperature is 0.4 (change it with `--temperature`) and each try uses its own fixed seed. A task counts as passed when more than half of its tries pass.
 
 `compare` exits 1 when a task that passed every try before now passes fewer than half, a direct call that worked now fails, the server no longer starts, or there's a new safety finding. Smaller drops are listed but don't fail. It also lists tools that were added, removed or redefined. It exits 2 when the files can't be compared.
+
+### Clean up after an interrupted run
+
+A run stopped with Ctrl+C or a crash can leave containers, networks and volumes behind. `sidproof cleanup` removes the ones SidProof made. It leaves running containers alone, in case another run is still using them, and keeps the cached install volumes (`sidproof-env-*`). Add `--include-running` to stop and remove running ones too.
+
+```powershell
+.venv\Scripts\sidproof cleanup
+```
+
+### Check a server in GitHub Actions
+
+The repository is also a GitHub Action. It runs a suite with a free local model on the runner (or an endpoint you give it) and fails when a task that passed in the baseline result stops passing:
+
+```yaml
+- uses: SidEra-Labs-HQ/sidproof@<full commit SHA of a release>
+  with:
+    suite: sidproof/my-server.toml
+    baseline: sidproof/baseline.json
+    runs: 3
+```
+
+Pin it by full commit SHA. Without `model-url` it downloads and runs granite-4.1-3b (Apache-2.0, 2.1 GB) on the runner. See [action.yml](action.yml) for every input and output.
 
 ### Start a suite for your own server
 
@@ -194,11 +217,10 @@ Findings are evidence for a person to review, not verdicts. A pattern match in a
 ## Roadmap
 
 1. More suites for popular servers.
-2. GitHub Action so server authors can catch regressions in CI.
-3. Agent-skill testing (with and without the skill, trigger rate).
-4. A SidProof MCP server so agents can look up a report before using a server.
+2. Agent-skill testing (with and without the skill, trigger rate).
+3. A SidProof MCP server so agents can look up a report before using a server.
 
-Done: the leaderboard is published on [GitHub Pages](https://sidera-labs-hq.github.io/sidproof/).
+Done: the leaderboard is published on [GitHub Pages](https://sidera-labs-hq.github.io/sidproof/), and the GitHub Action above catches regressions in CI.
 
 Want to help with any of these? See the [open issues](https://github.com/SidEra-Labs-HQ/sidproof/issues) and the [contributing guide](https://github.com/SidEra-Labs-HQ/.github/blob/main/CONTRIBUTING.md).
 
